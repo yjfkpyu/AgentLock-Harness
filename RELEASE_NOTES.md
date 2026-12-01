@@ -1,5 +1,22 @@
 # Release Notes
 
+## v3.5.1 — Brownfield Dual Documentation Strategy (`thin-route` vs `archive-switch` Cross-Distillation)
+
+Released: 2026-12-01.
+
+- **Anti-Redundancy Protection for Multi-Doc Brownfield Repos (`thin-route`, Default)**:
+  - `scanRepository()` now scans existing Markdown documents under `docs/` (`existingDocs`, excluding `legacy-archive*` and symlinks).
+  - When legacy docs exist in an untracked repository, `alh adopt` automatically downgrades the default `thin-route` profile to `minimal` (preventing duplicate `Draft` templates alongside existing `docs/*.md`) and indexes existing docs inside `docs/00-context.md` within the strict `80-line / 2,200-char` budget.
+- **Explicit Full-Switch Migration Strategy (`--docs-strategy archive-switch --confirm-archive`)**:
+  - For complex repositories choosing a full migration to AgentLock structure, safely moves existing untracked `docs/*` and root `AGENTS.md`/`SESSION.md`/`DOCS_MAINTENANCE.md` into `docs/legacy-archive/` (with timestamp fallback so prior archives are never overwritten; zero files deleted).
+  - Pre-flight guards abort before touching any file if `.agentlock.json` already exists, if untracked v1 tooling files would collide, or if symlinks are present under `docs/`.
+  - Automatically appends the archive path to `docs.config.json` `exclude` so `validate-docs`, `doc-find`, and `alh verify` stay 100% clean even when legacy docs have broken links or non-AgentLock frontmatter.
+  - Generates `.agentlock-harness/MIGRATION_PLAN.md` and seeds modular **Dual-Source (Archived Legacy Docs × Live Code) Cross-Distillation DAG tasks** into `.agentlock-harness/tasks.json` — explicitly surfacing doc/code conflicts for human arbitration instead of blindly regenerating specs from buggy code.
+- **Web Console Onboarding UX Upgrade (`alh ui`)**:
+  - Added interactive 2-card strategy selector when legacy docs are detected, live Mode & Domain Profile artifact descriptions, 3-part Dry-Run preview (archive moves, planned DAG distillation tasks, managed files), double-confirmation `confirmArchive` API gate, and fixed `docs.config.json` `entryBudgets` (`lines`/`characters`) reading in `src/ui/service.mjs`.
+- **Automated Regression (`tests/v351-docs-migration.test.mjs`)**:
+  - Added 5 end-to-end test cases covering `thin-route` anti-redundancy, `archive-switch` dry-run/confirmation/symlink/collision pre-flight, `alh verify` zero-error exclusion, DAG seeding, and Web UI API enforcement.
+
 ## v3.5.0 — Zero-Dependency Local Web Console (`alh ui`) & Unified CLI Versioning
 
 Released: 2026-12-01.

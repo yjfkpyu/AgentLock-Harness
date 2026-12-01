@@ -18,7 +18,7 @@ import {
   TECH_STACKS,
   parseHostsOption,
 } from "../core/catalog.mjs";
-import { scanRepository, discoverSpecs } from "../core/adopt.mjs";
+import { scanRepository, discoverSpecs, getProfileDocs, VALID_DOCS_STRATEGIES } from "../core/adopt.mjs";
 import { detectEnvironment } from "../core/detector.mjs";
 import { resolveInstallCommand } from "../core/installer.mjs";
 import {
@@ -131,8 +131,8 @@ function readEntryBudgets(targetDir, localeHint = "zh-CN") {
   const cfgBudgets = docsCfg?.entryBudgets || {};
   return Object.entries(defaults).map(([relPath, def]) => {
     const absPath = path.join(targetDir, relPath);
-    const maxLines = cfgBudgets[relPath]?.maxLines || def.maxLines;
-    const maxChars = cfgBudgets[relPath]?.maxChars || def.maxChars;
+    const maxLines = cfgBudgets[relPath]?.lines || cfgBudgets[relPath]?.maxLines || def.maxLines;
+    const maxChars = cfgBudgets[relPath]?.characters || cfgBudgets[relPath]?.maxChars || def.maxChars;
     if (!fs.existsSync(absPath)) {
       return {
         path: relPath,
@@ -180,7 +180,11 @@ export function getWorkspaceMeta(targetDir) {
     scan,
     catalog: {
       modes: Object.values(HARNESS_MODES),
-      profiles: DOMAIN_PROFILES,
+      profiles: DOMAIN_PROFILES.map((p) => ({
+        ...p,
+        docs: getProfileDocs(p.value, harnessCfg?.locale || "zh-CN"),
+      })),
+      docsStrategies: VALID_DOCS_STRATEGIES,
       hosts: VALID_HOSTS,
       cliAgents: CLI_AGENTS,
       agents: AGENTS,
@@ -364,6 +368,10 @@ export function buildAdoptCliCommand(targetDir, opts = {}) {
   if (opts.lean !== false) parts.push("--lean");
   if (opts.mode && opts.mode !== "dual-core") parts.push("--mode", opts.mode);
   if (opts.profile) parts.push("--profile", opts.profile);
+  if (opts.docsStrategy === "archive-switch") {
+    parts.push("--docs-strategy", "archive-switch");
+    if (!opts.dryRun && opts.confirmArchive) parts.push("--confirm-archive");
+  }
   if (opts.locale === "en-US") parts.push("--locale", "en-US");
   if (Array.isArray(opts.hosts) && opts.hosts.length > 0) parts.push("--hosts", opts.hosts.join(","));
   if (opts.withSkills) parts.push("--with-skills");
@@ -388,11 +396,14 @@ export function buildInitCliCommand(targetDir, opts = {}) {
 
 export async function runAdoptAction(targetDir, opts = {}, { dryRun = true } = {}) {
   const hosts = Array.isArray(opts.hosts) && opts.hosts.length > 0 ? parseHostsOption(opts.hosts.join(",")) : undefined;
+  const docsStrategy = VALID_DOCS_STRATEGIES.includes(opts.docsStrategy) ? opts.docsStrategy : "thin-route";
   const flags = {
     target: targetDir,
     locale: opts.locale === "en-US" ? "en-US" : "zh-CN",
     mode: opts.mode || "dual-core",
     profile: opts.profile || undefined,
+    docsStrategy,
+    confirmArchive: Boolean(opts.confirmArchive),
     hosts: hosts ? hosts.join(",") : undefined,
     lean: opts.lean !== false,
     withSkills: Boolean(opts.withSkills),
@@ -406,7 +417,7 @@ export async function runAdoptAction(targetDir, opts = {}, { dryRun = true } = {
   const summary = await runAdopt(flags);
   return {
     ...summary,
-    cliCommand: buildAdoptCliCommand(targetDir, { ...opts, hosts: summary.hosts, dryRun }),
+    cliCommand: buildAdoptCliCommand(targetDir, { ...opts, docsStrategy, hosts: summary.hosts || hosts, dryRun }),
   };
 }
 

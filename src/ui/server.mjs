@@ -274,7 +274,16 @@ export function createUiServer({
         if (!body.confirmed) {
           return sendJson(res, 400, { ok: false, error: "Explicit confirmation (confirmed: true) is required before writing." });
         }
+        if (body.docsStrategy === "archive-switch" && !body.confirmArchive) {
+          return sendJson(res, 400, {
+            ok: false,
+            error: "Explicit archive confirmation (confirmArchive: true) is required for docsStrategy=archive-switch.",
+          });
+        }
         const result = await runAdoptAction(activeWorkspace, body, { dryRun: false });
+        if (!result.ok) {
+          return sendJson(res, 400, result);
+        }
         return sendJson(res, 200, result);
       }
 

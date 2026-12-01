@@ -45,6 +45,7 @@ const BOOLEAN_FLAGS = new Set([
   "noGitHooks",
   "noSyncSpec",
   "skipEnvCheck",
+  "confirmArchive",
   "noOpen",
   "json",
 ]);

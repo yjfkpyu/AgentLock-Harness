@@ -2,7 +2,7 @@
 
 > **把 AI 编程护栏做成「负成本安全网」—— 零第三方依赖、哑铃型零税架构、自带真机 Token 消融评测引擎的 6 宿主 Agentic & Harness Engineering 平台。**
 
-[v3.5.0 发布说明](RELEASE_NOTES.md) · [演进路线图](docs/v3-roadmap.md) · [行为评估协议](docs/agent-evaluation.md) · [English README](README.en.md) · [MIT](LICENSE)
+[v3.5.1 发布说明](RELEASE_NOTES.md) · [演进路线图](docs/v3-roadmap.md) · [行为评估协议](docs/agent-evaluation.md) · [English README](README.en.md) · [MIT](LICENSE)
 
 ![AgentLock 信息图](assets/agentlock-infographic.svg)
 
@@ -118,7 +118,7 @@ alh init . --mode dual-core --profile minimal --stack node-ts --hosts codex --le
 | 命令 | 用途 |
 | :--- | :--- |
 | `alh ui [dir] [--port 4318] [--no-open]` | 启动零依赖本地 Web 控制台（`127.0.0.1` + 防 CSRF Token + 4 大可视化面板，对目标仓零污染） |
-| `alh adopt [dir] [--lean] [--hosts ...] [--fix]` | 存量项目零填表扫描、规范自举、自动挂 Git Hooks 与工具链体检 |
+| `alh adopt [dir] [--lean] [--docs-strategy thin-route\|archive-switch]` | 存量项目零填表扫描、双策略旧文档接入（薄路由防冗余 / 归档隔离+双向蒸馏）、自动挂 Git Hooks |
 | `alh init [dir] [--lean]` / `alh update [dir]` | 全新项目初始化 / 安全增量升级受控脚手架（不覆盖用户文档） |
 | `alh verify [dir] [--strict] [--run-checks]` | 文档结构、规范状态、活跃变更、规则零漂移与代码背压确定性校验 |
 | `alh change <new\|list\|status\|verify\|archive>` | 零依赖轻量变更流与 `SPEC.md` 懒沉淀 |

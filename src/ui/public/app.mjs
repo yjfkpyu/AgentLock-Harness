@@ -131,6 +131,7 @@ const state = {
     hosts: ["codex"],
     lean: true,
     installGitHooks: true,
+    docsStrategy: "thin-route",
   },
 };
 
@@ -367,6 +368,7 @@ async function loadAllData() {
       state.onboardingForm.profile = meta.harnessConfig?.profile || meta.scan.suggestedProfile || "minimal";
       state.onboardingForm.mode = meta.harnessConfig?.mode || "dual-core";
       state.onboardingForm.locale = meta.harnessConfig?.locale || state.lang;
+      state.onboardingForm.docsStrategy = "thin-route";
       if (Array.isArray(meta.harnessConfig?.hosts) && meta.harnessConfig.hosts.length > 0) {
         state.onboardingForm.hosts = [...meta.harnessConfig.hosts];
       } else if (Array.isArray(meta.scan.suggestedHosts) && meta.scan.suggestedHosts.length > 0) {
@@ -946,12 +948,17 @@ async function renderOnboardingPanel() {
           hosts: f.hosts,
           lean: f.lean,
           locale: f.locale,
+          docsStrategy: f.docsStrategy,
           noGitHooks: !f.installGitHooks,
           installGitHooks: f.installGitHooks,
           skipEnvCheck: true,
         };
         state.adoptPreview = await api(endpoint, { method: "POST", body });
-        toast(zh("只读预览完成，尚未写入任何文件", "Dry-run preview ready (0 files written)"), "info");
+        if (state.adoptPreview.ok === false) {
+          toast(state.adoptPreview.error || zh("预览失败", "Preview failed"), "err");
+        } else {
+          toast(zh("只读预览完成，尚未写入或移动任何文件", "Dry-run preview ready (0 files mutated)"), "info");
+        }
         renderOnboardingPanel();
       } catch (err) {
         toast(err.message, "err");
@@ -959,19 +966,34 @@ async function renderOnboardingPanel() {
     },
   });
 
+  const isArchiveSwitch = !isInitFlow && f.docsStrategy === "archive-switch";
   const applyBtn = el("button", {
     type: "button",
     class: "btn btn-primary",
-    text: isInitFlow ? zh("2. 确认初始化写入", "2. Apply Init") : zh("2. 确认无损接入写入", "2. Apply Adopt"),
+    text: isInitFlow
+      ? zh("2. 确认初始化写入", "2. Apply Init")
+      : isArchiveSwitch
+        ? zh("2. 确认归档并切换全套体系", "2. Archive & Switch")
+        : zh("2. 确认无损接入写入", "2. Apply Adopt"),
     onclick: async () => {
       const cliCmd =
         state.adoptPreview?.cliCommand ||
         (isInitFlow
           ? `alh init "${workspace}" --mode ${f.mode} --profile ${f.profile} --stack ${f.stack} --hosts ${f.hosts.join(",")}${f.lean ? " --lean" : ""} -y`
-          : `alh adopt "${workspace}" --hosts ${f.hosts.join(",")}${f.lean ? " --lean" : ""}`);
+          : `alh adopt "${workspace}" --hosts ${f.hosts.join(",")}${f.lean ? " --lean" : ""}${isArchiveSwitch ? ` --profile ${f.profile} --docs-strategy archive-switch --confirm-archive` : ""}`);
+      const archivedCount = state.adoptPreview?.archivePlan?.moves?.length ?? scan?.existingDocs?.length ?? 0;
       const ok = await confirmAction({
-        title: isInitFlow ? zh("确认初始化项目脚手架？", "Confirm Project Initialization?") : zh("确认写入 AgentLock Harness 接入文件？", "Confirm Repository Adoption?"),
-        desc: zh("将依据所选配置写入受控文件（已存在的用户手写文档不会被覆盖）。", "Writes managed harness files only; existing hand-authored docs are preserved."),
+        title: isInitFlow
+          ? zh("确认初始化项目脚手架？", "Confirm Project Initialization?")
+          : isArchiveSwitch
+            ? zh("二次确认：归档旧文档并切换全套 AgentLock 体系？", "Double-Confirm: Archive Legacy Docs & Switch?")
+            : zh("确认写入 AgentLock Harness 接入文件？", "Confirm Repository Adoption?"),
+        desc: isArchiveSwitch
+          ? zh(
+              `将把既有文档（约 ${archivedCount} 项）非破坏性移入 docs/legacy-archive/（自动排除检索，不删除任何文件），生成 Profile=${f.profile} 纯净骨架与「旧文档 × 源码」双向蒸馏 DAG 任务。建议先在独立 Git 分支操作！`,
+              `Safely moves ~${archivedCount} legacy doc item(s) to docs/legacy-archive/ (auto-excluded from validation/search, 0 files deleted), scaffolds Profile=${f.profile}, and seeds dual-source (archive x live code) DAG distillation tasks. Use a dedicated Git branch!`
+            )
+          : zh("将依据所选配置写入受控文件（已存在的用户手写文档不会被覆盖）。", "Writes managed harness files only; existing hand-authored docs are preserved."),
         cliCommand: cliCmd,
       });
       if (!ok) return;
@@ -981,6 +1003,8 @@ async function renderOnboardingPanel() {
           method: "POST",
           body: {
             confirmed: true,
+            confirmArchive: isArchiveSwitch,
+            docsStrategy: f.docsStrategy,
             mode: f.mode,
             profile: f.profile,
             stack: f.stack,
@@ -993,7 +1017,12 @@ async function renderOnboardingPanel() {
           },
         });
         state.adoptPreview = res;
-        toast(zh("写入完成！已刷新项目健康度。", "Applied successfully! Health refreshed."), "ok");
+        toast(
+          isArchiveSwitch
+            ? zh("归档切换完成！已生成 MIGRATION_PLAN.md 与双向蒸馏 DAG 任务。", "Archive-switch complete! MIGRATION_PLAN.md & DAG tasks created.")
+            : zh("写入完成！已刷新项目健康度。", "Applied successfully! Health refreshed."),
+          "ok"
+        );
         await loadAllData();
       } catch (err) {
         toast(err.message, "err");
@@ -1003,6 +1032,9 @@ async function renderOnboardingPanel() {
 
   const previewSection = (() => {
     if (!state.adoptPreview) return null;
+    if (state.adoptPreview.ok === false) {
+      return el("div", { class: "banner banner-error", style: "margin-top:14px" }, el("span", { text: state.adoptPreview.error || "Preview blocked" }));
+    }
     const isDry = Boolean(state.adoptPreview.dryRun);
     const files = isDry
       ? state.adoptPreview.harnessPlanned ||
@@ -1011,28 +1043,168 @@ async function renderOnboardingPanel() {
           .map((a) => a.path)
       : state.adoptPreview.harnessWritten || state.adoptPreview.harnessResult?.writtenFiles || [];
     const ruleFiles = state.adoptPreview.rulesResult?.written || state.adoptPreview.rulesResult?.plannedStarterRules || [];
-    return el(
-      "div",
-      { style: "margin-top:14px;display:flex;flex-direction:column;gap:8px" },
+    const ap = state.adoptPreview.archivePlan;
+    const blocks = [];
+
+    if (ap && ap.ok) {
+      blocks.push(
+        el(
+          "div",
+          { style: "display:flex;flex-direction:column;gap:6px" },
+          el(
+            "div",
+            { class: "meter-meta" },
+            el("strong", { text: zh(`归档移动计划 → ${ap.archiveDir}/（自动加入 docs.config.json exclude）`, `Archive Move Plan → ${ap.archiveDir}/ (auto-excluded)`) }),
+            el("span", { class: "pill pill-warn", text: `${ap.moves.length} ${zh("项移动", "moves")}` })
+          ),
+          el(
+            "div",
+            { class: "file-tree" },
+            ap.moves.length === 0
+              ? el("span", { text: zh("（无需要移动的既有旧文档）", "(No legacy docs to move)") })
+              : ap.moves.map((m) => el("div", { text: `→ ${m.from}  ⇒  ${m.to}` }))
+          )
+        )
+      );
+      if (ap.plannedTasks?.length > 0) {
+        blocks.push(
+          el(
+            "div",
+            { style: "display:flex;flex-direction:column;gap:6px" },
+            el(
+              "div",
+              { class: "meter-meta" },
+              el("strong", { text: zh("将自动创建的「旧文档 × 源码」双向蒸馏 DAG 任务", "Planned Dual-Source Distillation DAG Tasks") }),
+              el("span", { class: "pill pill-accent", text: `${ap.plannedTasks.length} tasks` })
+            ),
+            el(
+              "div",
+              { class: "file-tree" },
+              ap.plannedTasks.map((tk) => el("div", { text: `[${tk.priority}] ${tk.title}` }))
+            )
+          )
+        );
+      }
+    }
+
+    blocks.push(
       el(
         "div",
-        { class: "meter-meta" },
-        el("strong", { text: state.adoptPreview.dryRun ? zh("预览计划写入文件", "Planned Files (Dry-Run)") : zh("实际已写入文件", "Written Files") }),
-        el("span", { class: "pill pill-accent", text: `${files.length + ruleFiles.length} ${zh("份", "files")}` })
-      ),
-      el(
-        "div",
-        { class: "file-tree" },
-        files.length + ruleFiles.length === 0
-          ? el("span", { text: zh("（所有受控文件均为最新，无需变更）", "(All managed files up to date)") })
-          : [...files, ...ruleFiles].map((p) => el("div", { text: `+ ${p}` }))
+        { style: "display:flex;flex-direction:column;gap:6px" },
+        el(
+          "div",
+          { class: "meter-meta" },
+          el("strong", { text: isDry ? zh("预览计划写入受控文件", "Planned Managed Files (Dry-Run)") : zh("实际已写入受控文件", "Written Managed Files") }),
+          el("span", { class: "pill pill-accent", text: `${files.length + ruleFiles.length} ${zh("份", "files")}` })
+        ),
+        el(
+          "div",
+          { class: "file-tree" },
+          files.length + ruleFiles.length === 0
+            ? el("span", { text: zh("（所有受控文件均为最新，无需变更）", "(All managed files up to date)") })
+            : [...files, ...ruleFiles].map((p) => el("div", { text: `+ ${p}` }))
+        )
       )
     );
+
+    return el("div", { style: "margin-top:14px;display:flex;flex-direction:column;gap:12px" }, blocks);
   })();
+
+  const selectedModeObj = catalog.modes.find((m) => m.id === f.mode);
+  const selectedProfileObj = catalog.profiles.find((p) => p.value === f.profile);
+  const profileDocsHint =
+    selectedProfileObj?.docs?.length > 0
+      ? `${zh("额外注入专题模板", "Adds topic templates")}: ${selectedProfileObj.docs.join(", ")}`
+      : zh("0 份额外空壳专题（仅核心入口与只读工具，存量仓防冗余首选）", "0 extra topic templates (lean core entries only; best for brownfield)");
+
+  const strategyPicker =
+    !isInitFlow && scan?.hasLegacyDocs
+      ? el(
+          "div",
+          { style: "margin-top:14px" },
+          el("div", {
+            class: "field-label",
+            text: zh(
+              `检测到存量旧文档（docs/ 下 ${scan.existingDocs?.length || 0} 份${scan.hasUntrackedCoreDocs ? " + 根入口文档" : ""}）— 请选择接入策略`,
+              `Existing legacy docs detected (${scan.existingDocs?.length || 0} in docs/${scan.hasUntrackedCoreDocs ? " + root entries" : ""}) — Choose Strategy`
+            ),
+          }),
+          el(
+            "div",
+            { class: "strategy-grid" },
+            el(
+              "button",
+              {
+                type: "button",
+                class: `strategy-card ${f.docsStrategy === "thin-route" ? "active" : ""}`,
+                onclick: () => {
+                  f.docsStrategy = "thin-route";
+                  f.profile = "minimal";
+                  state.adoptPreview = null;
+                  renderOnboardingPanel();
+                },
+              },
+              el(
+                "div",
+                { class: "strategy-title" },
+                el("span", { text: zh("策略 1：薄路由保留旧文档", "Strategy 1: Thin-Route (Preserve)") }),
+                el("span", { class: "pill pill-ok", text: zh("推荐默认", "Recommended") })
+              ),
+              el("div", {
+                class: "strategy-desc",
+                text: zh(
+                  "绝不移动或覆盖原有文档，自动降级为 minimal 避免生成平行空壳模板；在 00-context.md 建立旧文档索引，立即启用全部 0 Token 护栏。",
+                  "Leaves existing docs untouched, locks minimal to avoid duplicate Drafts, indexes existing docs in 00-context.md, and enables all zero-token guardrails."
+                ),
+              })
+            ),
+            el(
+              "button",
+              {
+                type: "button",
+                class: `strategy-card ${f.docsStrategy === "archive-switch" ? "active-warn" : ""}`,
+                onclick: () => {
+                  f.docsStrategy = "archive-switch";
+                  if (f.profile === "minimal" && scan.stackSuggestedProfile) {
+                    f.profile = scan.stackSuggestedProfile;
+                  }
+                  state.adoptPreview = null;
+                  renderOnboardingPanel();
+                },
+              },
+              el(
+                "div",
+                { class: "strategy-title" },
+                el("span", { text: zh("策略 2：归档隔离 + 双向蒸馏切换", "Strategy 2: Archive & Cross-Distill") }),
+                el("span", { class: "pill pill-warn", text: zh("需二次确认", "Confirm Required") })
+              ),
+              el("div", {
+                class: "strategy-desc",
+                text: zh(
+                  "将旧文档非破坏性移入 docs/legacy-archive/（自动排除检索防错乱），按所选领域模板建新骨架，并生成「旧文档 × 源码」双向蒸馏 DAG 任务（绝不盲信代码把 Bug 洗白成规范）。",
+                  "Safely moves old docs to docs/legacy-archive/ (auto-excluded), scaffolds chosen Domain Profile, and seeds Archive x Live-Code DAG distillation tasks."
+                ),
+              })
+            )
+          ),
+          f.docsStrategy === "archive-switch"
+            ? el(
+                "div",
+                { class: "banner banner-warn", style: "margin-top:10px" },
+                el("span", {
+                  text: zh(
+                    "提醒：归档移动会改变原 docs/ 路径，可能影响外部链接或静态站构建。强烈建议先切独立 Git 分支，并先点「1. 预览变更文件树」核对移动清单。",
+                    "Notice: Moving docs/ may affect external links or static-site builds. Switch to a dedicated Git branch and click Preview first."
+                  ),
+                })
+              )
+            : null
+        )
+      : null;
 
   const defaultCli = isInitFlow
     ? `alh init "${workspace}" --mode ${f.mode} --profile ${f.profile} --stack ${f.stack} --hosts ${f.hosts.join(",")}${f.lean ? " --lean" : ""}${f.installGitHooks ? " --install-git-hooks" : ""} -y`
-    : `alh adopt "${workspace}"${f.lean ? " --lean" : ""} --hosts ${f.hosts.join(",")}${f.mode !== "dual-core" ? ` --mode ${f.mode}` : ""}${!f.installGitHooks ? " --no-git-hooks" : ""}`;
+    : `alh adopt "${workspace}"${f.lean ? " --lean" : ""} --hosts ${f.hosts.join(",")}${f.mode !== "dual-core" ? ` --mode ${f.mode}` : ""}${isArchiveSwitch ? ` --profile ${f.profile} --docs-strategy archive-switch --confirm-archive` : ""}${!f.installGitHooks ? " --no-git-hooks" : ""}`;
 
   root.append(
     el(
@@ -1052,11 +1224,24 @@ async function renderOnboardingPanel() {
         ),
         el("div", { class: "card-actions" }, previewBtn, applyBtn)
       ),
+      strategyPicker,
       el(
         "div",
-        { class: "form-grid" },
-        el("label", { class: "field" }, el("span", { class: "field-label", text: zh("工程模式 (Mode)", "Harness Mode") }), modeSelect),
-        el("label", { class: "field" }, el("span", { class: "field-label", text: zh("领域模板 (Profile)", "Domain Profile") }), profileSelect),
+        { class: "form-grid", style: "margin-top:14px" },
+        el(
+          "label",
+          { class: "field" },
+          el("span", { class: "field-label", text: zh("工程模式 (Mode)", "Harness Mode") }),
+          modeSelect,
+          selectedModeObj ? el("span", { class: "field-hint", text: selectedModeObj.description }) : null
+        ),
+        el(
+          "label",
+          { class: "field" },
+          el("span", { class: "field-label", text: zh("领域模板 (Profile)", "Domain Profile") }),
+          profileSelect,
+          el("span", { class: "field-hint", text: profileDocsHint })
+        ),
         isInitFlow ? el("label", { class: "field" }, el("span", { class: "field-label", text: zh("技术栈 (Stack)", "Tech Stack") }), stackSelect) : el("div", {})
       ),
       el("div", { style: "margin-top:12px" }, el("div", { class: "field-label", style: "margin-bottom:6px", text: zh("目标 AI 宿主（建议 --lean 仅选主力宿主）", "Target AI Hosts (keep lean)") }), hostPills),

@@ -3,7 +3,17 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { banner, step, ok, warn, fail, info, c } from "../colors.mjs";
 import { HARNESS_MODES, DEFAULT_AGENT_FLAGS, CLI_AGENTS, parseHostsOption } from "../../core/catalog.mjs";
-import { scanRepository, renderAdoptedContextMd, renderAdoptReportMd } from "../../core/adopt.mjs";
+import {
+  VALID_DOCS_STRATEGIES,
+  scanRepository,
+  renderAdoptedContextMd,
+  renderAdoptReportMd,
+  planLegacyDocsArchive,
+  executeLegacyDocsArchive,
+  excludeArchiveInDocsConfig,
+  renderMigrationPlanMd,
+  seedMigrationTasks,
+} from "../../core/adopt.mjs";
 import { detectEnvironment } from "../../core/detector.mjs";
 import { installMissingTools } from "../../core/installer.mjs";
 import {
@@ -49,12 +59,16 @@ export async function runAdopt(flags = {}) {
   const jsonMode = Boolean(flags.json);
   const leanMode = Boolean(flags.lean);
   const modeId = flags.mode && HARNESS_MODES[flags.mode] ? flags.mode : "dual-core";
+  const docsStrategy = VALID_DOCS_STRATEGIES.includes(flags.docsStrategy) ? flags.docsStrategy : "thin-route";
+  const confirmArchive = Boolean(flags.confirmArchive);
 
   const scan = scanRepository(targetDir);
   const envCheck = flags.skipEnvCheck ? null : detectEnvironment(["git", "node", "claude", "codex", "gemini"]);
   const installedCliAgents = envCheck ? envCheck.tools.filter((t) => t.installed && CLI_AGENTS.includes(t.id)).map((t) => t.id) : [];
 
-  const profileId = flags.profile || scan.suggestedProfile || "minimal";
+  const profileId =
+    flags.profile ||
+    (docsStrategy === "archive-switch" ? scan.stackSuggestedProfile || "minimal" : scan.suggestedProfile || "minimal");
   const hosts = flags.hosts
     ? parseHostsOption(flags.hosts)
     : leanMode
@@ -85,16 +99,92 @@ export async function runAdopt(flags = {}) {
     ok(`目标宿主: [${hosts.join(", ")}] | L2 Skills: ${includeSkills ? "启用" : "零税精简 (--no-skills)"} | 推荐 Profile: ${c.bold(profileId)}`);
   }
 
-  // Step 2: Safe v1 documentation core adoption (never overwrites untracked existing files)
+  // Step 2: Safe v1 documentation core adoption (dual strategy: thin-route vs archive-switch)
   let v1Mode = "initialized";
+  let archivePlan = null;
+  let archiveResult = null;
+  let migrationTasks = [];
+  let migrationPlanPath = null;
   const v1ManifestExists = fs.existsSync(path.join(targetDir, ".agentlock.json"));
   const hasUntrackedCoreDocs =
     !v1ManifestExists &&
     ["AGENTS.md", "SESSION.md", "docs/00-context.md", "docs/README.md"].some((f) => fs.existsSync(path.join(targetDir, f)));
 
-  if (!jsonMode) step(2, 4, "安全装配 v1 文档契约底座与 v3.4 确定性 Harness 护栏");
+  if (!jsonMode) step(2, 4, "安全装配 v1 文档契约底座与确定性 Harness 护栏");
 
-  if (hasUntrackedCoreDocs) {
+  if (docsStrategy === "archive-switch") {
+    archivePlan = planLegacyDocsArchive(targetDir, { profileId, locale });
+    if (!archivePlan.ok) {
+      if (!jsonMode) fail(archivePlan.reason);
+      return { ok: false, error: archivePlan.reason, docsStrategy, archivePlan, scan };
+    }
+    if (shouldWrite && !confirmArchive) {
+      const msg =
+        "archive-switch 会移动既有文档至 docs/legacy-archive/，存在更改历史链接的风险。请先预览 (--dry-run) 后显式传入 --confirm-archive 确认执行。";
+      if (!jsonMode) fail(msg);
+      return { ok: false, error: msg, docsStrategy, archivePlan, scan };
+    }
+
+    v1Mode = "archived-and-switched";
+    if (shouldWrite) {
+      archiveResult = executeLegacyDocsArchive(targetDir, archivePlan);
+      const { initialize } = await loadV1Initializer(locale);
+      const v1SeedContextPath = path.join(REPO_ROOT, "templates", locale, "docs/00-context.md");
+      const v1SeedContextHash = sha256(fs.readFileSync(v1SeedContextPath, "utf-8").replace(/\r\n/g, "\n"));
+      initialize(targetDir, { profile: profileId, write: true, update: false });
+
+      if (archiveResult.moved.length > 0) {
+        excludeArchiveInDocsConfig(targetDir, archiveResult.archiveDir);
+      }
+
+      const targetContextPath = path.join(targetDir, "docs/00-context.md");
+      if (fs.existsSync(targetContextPath)) {
+        const curHash = sha256(fs.readFileSync(targetContextPath, "utf-8").replace(/\r\n/g, "\n"));
+        if (curHash === v1SeedContextHash) {
+          const adoptedContext = renderAdoptedContextMd(scan, locale, {
+            archiveDir: archiveResult.moved.length > 0 ? archiveResult.archiveDir : null,
+          });
+          fs.writeFileSync(targetContextPath, adoptedContext, "utf-8");
+        }
+      }
+
+      if (archiveResult.moved.length > 0) {
+        migrationPlanPath = `${HARNESS_DIR}/MIGRATION_PLAN.md`;
+        const planAbs = assertSafeDestination(targetDir, migrationPlanPath);
+        fs.mkdirSync(path.dirname(planAbs), { recursive: true });
+        fs.writeFileSync(
+          planAbs,
+          renderMigrationPlanMd({
+            projectName: scan.projectName,
+            archiveDir: archiveResult.archiveDir,
+            archivedDocFiles: archiveResult.archivedDocFiles,
+            profileId,
+            profileDocs: archivePlan.profileDocs,
+            locale,
+          }),
+          "utf-8"
+        );
+
+        migrationTasks = seedMigrationTasks(targetDir, {
+          archiveDir: archiveResult.archiveDir,
+          profileDocs: archivePlan.profileDocs,
+          locale,
+        });
+      }
+
+      if (!jsonMode) {
+        ok(
+          `已将 ${archiveResult.moved.length} 项既有文档/目录安全归档至 ${c.bold(archiveResult.archiveDir)}（并自动加入 docs.config.json 排除列表）。`
+        );
+        ok(`已生成双向蒸馏迁移指南 ${c.bold(migrationPlanPath)} 与 ${migrationTasks.length} 项 DAG 迁移任务。`);
+      }
+    } else if (!jsonMode) {
+      info(
+        `[DRY-RUN] 归档切换预览：将移动 ${archivePlan.moves.length} 项至 ${archivePlan.archiveDir}/，` +
+          `新建 Profile=${profileId}（${archivePlan.profileDocs.length} 份专题骨架）与 ${archivePlan.plannedTasks.length} 项 DAG 蒸馏任务。`
+      );
+    }
+  } else if (hasUntrackedCoreDocs) {
     v1Mode = "preserved-existing";
     if (!jsonMode) {
       warn("检测到未纳管的既有文档（AGENTS.md / SESSION.md / docs/），已严格保留零覆盖，生成 ADOPT_REPORT.md 辅助合并。");
@@ -256,6 +346,7 @@ export async function runAdopt(flags = {}) {
     dryRun,
     leanMode,
     includeSkills,
+    docsStrategy,
     v1Mode,
     modeId,
     profileId,
@@ -263,6 +354,10 @@ export async function runAdopt(flags = {}) {
     gitHooksStatus,
     specDiscovery: scan.specDiscovery,
     missingTools,
+    archivePlan,
+    archiveResult,
+    migrationPlanPath,
+    migrationTasks,
     scan,
     harnessWritten: harnessResult.writtenFiles,
     harnessPlanned: harnessResult.actions

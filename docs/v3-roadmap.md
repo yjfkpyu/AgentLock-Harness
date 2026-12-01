@@ -1,4 +1,4 @@
-# AgentLock Harness 演进总览（v2.2 → v3.5.0 已交付）
+# AgentLock Harness 演进总览（v2.2 → v3.5.1 已交付）
 
 全系列严守四条不可妥协工程底线：**纯 Node.js >= 18 零第三方运行依赖、中英双语（`zh-CN` / `en-US`）零漂移、严格认知诚实（绝不把静态检查或模拟器自检包装成真实模型精度）、100% 向下兼容 v1 `.agentlock.json`**。
 
@@ -11,6 +11,7 @@
 - **v3.3.0 – v3.3.1**：多 CLI（Codex / Claude / Gemini）原生 **Token、Prompt-Cache 命中率与工具调用次数** 统一采集；引入严格成对统计（`computeArmSummaries` 杜绝辛普森悖论）；全面加固 `stdin` 关闭与 `16–64 MB` `maxBuffer`；在 Codex CLI `0.172.0` 上跑出 `frontier` 9/9 全绿且 `v3` 综合净省 `-3%` 有效 Token（240 文件大仓省 `-38.3%`）。
 - **v3.4.0 – v3.4.1**：零外部依赖 **Spec 自动自举闭环**（`adopt` 自动探规范 → `AGENTS.md` 1 行条件路由 → `stop-gate` 活跃变更未验收硬阻断 → `change archive` 自动沉淀 `SPEC.md` → `staged-guard` 大规模无规范提交守护）；`alh adopt --lean` 自动挂 Git Hooks + 工具链体检；逐轮 KV Cache 失效监测；Python `-B -m unittest discover -s tests` 防 `.pyc` 污染及纯文档改动智能免跑代码测试背压。
 - **v3.5.0**：零依赖本地 Web 控制台（`alh ui`）——原生 `node:http`（仅绑定 `127.0.0.1` + 一次性防 CSRF Token + Host/Origin 白名单 + 严格 CSP，零外部包、对目标仓零污染），提供健康度与护栏仪表盘、向导式接入与体检、可视化 Spec 变更看板与 DAG 账本、SSE 消融评测实验室（原生 SVG 图表）及等效 CLI 命令一键复制；统一全 CLI 版本号源（`src/core/version.mjs`）。
+- **v3.5.1**：存量多文档双策略接入（`--docs-strategy thin-route|archive-switch`）——默认 `thin-route` 感知既有 `docs/` 自动降级 `minimal` 防双真相源冗余；显式 `archive-switch --confirm-archive` 非破坏性归档至 `docs/legacy-archive/` 并自动排除校验检索，生成 `MIGRATION_PLAN.md` 与「旧文档 × 源码」双向蒸馏 DAG 任务；Web UI 向导同步支持双策略预览与 Mode/Profile 实时产物摘要。
 
 ## 下一阶段规划
 

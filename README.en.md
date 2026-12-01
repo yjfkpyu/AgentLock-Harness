@@ -2,7 +2,7 @@
 
 > **Turn AI coding guardrails into a negative-cost safety net — a zero-dependency, 6-host Agentic & Harness Engineering CLI with a Dumbbell Zero-Tax architecture and built-in Token/Behavioral ablation benchmarks.**
 
-[Release Notes (v3.5.0)](RELEASE_NOTES.md) · [Roadmap](docs/v3-roadmap.md) · [Evaluation Protocol](docs/agent-evaluation.md) · [中文 README](README.md) · [MIT](LICENSE)
+[Release Notes (v3.5.1)](RELEASE_NOTES.md) · [Roadmap](docs/v3-roadmap.md) · [Evaluation Protocol](docs/agent-evaluation.md) · [中文 README](README.md) · [MIT](LICENSE)
 
 ![AgentLock Infographic](assets/agentlock-infographic.svg)
 
