@@ -27,5 +27,9 @@ First public release of **AgentLock Harness** — a zero-dependency (`Node.js >=
   - Exclusive `O_CREAT | O_EXCL` file locks, DFS cycle detection, read-only cross-model diff review, and stall/deadlock circuit breakers.
 - **12-Case Behavioral & Token/Cache Ablation Suite (`alh eval`)**:
   - Isolated Git fixtures across `core` (5), `hard` (4), and `frontier` (3) with native Codex/Claude/Gemini Token, Prompt-Cache Hit %, Mid-Session Cache Invalidation, and Tool-Call telemetry using strict paired deltas.
+- **Layered Doc-Code Anti-Drift System**:
+  - Commit-time 0-token drift guard in `staged-guard.mjs` via `code_refs` (`scripts/doc-map.mjs`): emits `Doc-Code Drift Advisory` by default, or hard-blocks when `guardrails.requireDocSyncOnMappedChanges: true` (with `AGENTLOCK_HARNESS_SKIP_DOC_DRIFT=1` one-off bypass).
+  - Live working-tree drift detection (`src/core/doc-drift.mjs`) surfaced in `alh verify` (blocking under `--strict`) and `alh ui` Health & Guardrails diagnostics (`category: "doc-drift"`).
+  - Spec-aware `alh review` (`cross-review.mjs`): automatically resolves mapped `Current` specs (≤6,000 chars) and injects them into the read-only cross-model diff audit to catch subtle semantic drift.
 - **Bilingual Documentation & Governance Core (`zh-CN` / `en-US`)**:
-  - 78 aligned Markdown templates per locale, bounded read-only doc search (`alh find`), source-impact lookup (`alh map`), SHA-256 manifest incremental updates, and 171 automated regression tests (`npm run check`).
+  - 78 aligned Markdown templates per locale, bounded read-only doc search (`alh find`), source-impact lookup (`alh map`), SHA-256 manifest incremental updates, and 174 automated regression tests (`npm run check`).

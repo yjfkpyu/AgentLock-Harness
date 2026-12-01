@@ -8,6 +8,7 @@ import { checkRulesDrift } from "../../core/rules-compiler.mjs";
 import { readLedger, hasDependencyCycle, computeReadyTasks, TASKS_REL } from "../../core/task-ledger.mjs";
 import { listChanges } from "../../core/change-flow.mjs";
 import { discoverSpecs } from "../../core/adopt.mjs";
+import { detectWorkingTreeDocDrift } from "../../core/doc-drift.mjs";
 import { PKG_VERSION } from "../../core/version.mjs";
 
 async function loadV1Validator() {
@@ -48,6 +49,22 @@ export async function runVerify(flags = {}) {
     }
   } else {
     info("当前为存量项目无损接入模式（保留既有文档，跳过强制 v1 模板结构校验；详见 ADOPT_REPORT.md）。");
+  }
+
+  // 1b. Working-tree Doc-Code drift check (0-token code_refs mapping)
+  const docDrift = await detectWorkingTreeDocDrift(targetDir);
+  if (docDrift.checked && docDrift.staleDocs.length > 0) {
+    for (const d of docDrift.staleDocs) {
+      const msg = `[doc-drift] ${d.document} 可能已过时（工作区改动了关联源码: ${d.matchedCodeFiles.join(", ")}）`;
+      if (strict) {
+        fail(`${msg} [--strict]`);
+        failures++;
+      } else {
+        warn(msg);
+      }
+    }
+  } else if (docDrift.checked && docDrift.changedCodeFiles.length > 0) {
+    ok(`工作区代码改动与 code_refs 规范映射未发现未同步漂移（检查 ${docDrift.changedCodeFiles.length} 份源码改动）`);
   }
 
   // 2. Check v2.2 Harness layer if installed

@@ -9,7 +9,7 @@
 [![CI](https://github.com/yjfkpyu/AgentLock-Harness/actions/workflows/docs.yml/badge.svg)](https://github.com/yjfkpyu/AgentLock-Harness/actions/workflows/docs.yml)
 [![Node >= 18](https://img.shields.io/badge/node-%3E%3D18.0.0-339933?logo=node.js&logoColor=white)](package.json)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-6366f1)](package.json)
-[![Tests](https://img.shields.io/badge/tests-171%20passing-10b981)](tests/)
+[![Tests](https://img.shields.io/badge/tests-174%20passing-10b981)](tests/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [更新日志 (v0.1.0)](RELEASE_NOTES.md) · [路线图](docs/roadmap.md) · [行为评估协议](docs/agent-evaluation.md) · [安全说明](SECURITY.md) · [贡献指南](CONTRIBUTING.md)
@@ -105,6 +105,22 @@ alh ui /path/to/your-project
 
 ---
 
+## 如何防止文档、规则与代码静默漂移（5 层防漂移机制）
+
+多数 AI 文档工具只解决「一次性生成文档」，三个月后代码变了、文档过期，反而持续误导 Agent。AgentLock Harness 将 **0 Token 确定性门禁** 与 **规范感知语义审校** 串联成 5 层防漂移闭环：
+
+| 防线 | 机制 | 实际能拦住什么 | Token 成本 |
+| :--- | :--- | :--- | :---: |
+| **1. 契约卫生校验** | `validate-docs` + `code_refs`（`alh map`） | 死链、遗留在 `Current` 规范里的 `TODO`/占位符、失效的 `code_refs` 源码路径、超预算入口文档 | 0 Token |
+| **2. 提交期与工作区漂移守护** | `staged-guard.mjs` + `alh verify` + `alh ui` | 修改了 `Current` 文档 `code_refs` 覆盖的源码却未同步更新该文档（默认提醒；支持配置 `guardrails.requireDocSyncOnMappedChanges: true` 硬拦截，以及 `AGENTLOCK_HARNESS_SKIP_DOC_DRIFT=1` 单次豁免） | 0 Token |
+| **3. 变更归档自动沉淀** | `alh change` + `stop-gate.mjs` | 未勾完验收项就提前结束；归档时自动把已验证变更写入 `SPEC.md`，避免规范停留在临时对话里 | 0 Token |
+| **4. 6 宿主与存量隔离** | `alh rules check` + `alh adopt` | Claude/Codex/Gemini/Cursor/Copilot 规则改一处忘五处，或老仓库新旧两套文档并存冲突 | 0 Token |
+| **5. 语义漂移交叉审校** | 规范感知 `alh review`（`cross-review.mjs`） | 确定性脚本抓不到的静默行为变更（如超时 `30s → 60s`、默认参数或错误码变化）—— 自动通过 `code_refs` 注入受影响的 `Current` 规范摘要（上限 6,000 字符）交由只读异构模型核对 | 按需调用 |
+
+> **诚实边界**：确定性脚本可以在 0 Token 下兜住结构失效、路径漂移和“改了代码忘了动文档”，但无法理解自然语言语义；第 5 层 `alh review` 在合入前补齐这最后 20% 的语义一致性审校。
+
+---
+
 ## 已经在用 `AGENTS.md`、Cursor Rules、OpenSpec 或 Beads，为什么还要叠加它？
 
 你**不需要**推翻现有工具。AgentLock Harness 补齐的是纯 Markdown 规范本身做不到的三件事：
@@ -118,6 +134,7 @@ alh ui /path/to/your-project
 | 对比维度 | 主流代表项目 | 常见取舍 | AgentLock Harness 的做法 |
 | :--- | :--- | :--- | :--- |
 | **Spec 变更流** | OpenSpec / GitHub Spec Kit | 每次改动常需维护 4+ 份文件，小修复仪式感偏重；勾选状态缺少结束时的物理拦截 | 兼容既有 OpenSpec / Spec Kit / `SPEC.md`；无规范时仅用 **2 份文件**（`delta.md` + `acceptance.md`），1–3 文件修复免走流程，`stop-gate.mjs` 物理拦截未勾选验收项，归档沉淀 `SPEC.md` |
+| **文档-代码防漂移** | 静态文档 / 规范生成器 | 只负责初次生成，后续源码变动时缺少提交期映射提醒与语义核对 | `code_refs` 提交期与工作区实时漂移守护（`staged-guard` / `alh verify` / `alh ui`）+ 可选硬拦截 + 规范感知 `alh review` 语义审校 |
 | **多宿主规则同步** | Rulesync / Ruler | 偏重格式转换；带时间戳易击穿 KV Cache，且不自带运行时护栏与测试背压 | 单一规则源编译至 **6 宿主**，**零时间戳输出**保护 Prompt Cache，配套独立 `rules-drift-check.mjs` 与 Git/Hook 门禁 |
 | **上下文与工作流模板** | Superpowers / BMad Method / Cline Memory Bank | 常驻 Skills 与全量记忆读取随仓库增长膨胀，容易拉高延迟与 Token 成本 | 严格入口预算（`<=50L`/`60L`/`80L`）+ 替换式 `SESSION.md` + `--lean` 单宿主去噪 |
 | **任务依赖与并发锁** | Beads | 依赖外部存储（如 Dolt）或后台常驻服务 | **零数据库** `tasks.json` DAG 账本 + OS 级 `O_CREAT \| O_EXCL` 原子文件锁 + DFS 环检测 |
@@ -172,11 +189,11 @@ alh init . --lean
 | `alh ui [dir] [--port 4318] [--no-open]` | 启动零依赖本地 Web 控制台（`127.0.0.1` + 防 CSRF Token） |
 | `alh adopt [dir] [--lean] [--docs-strategy thin-route\|archive-switch]` | 存量仓扫描、双策略旧文档接入、自动挂 Git Hooks 与工具链检查 |
 | `alh init [dir] [--lean]` / `alh update [dir]` | 全新项目初始化 / 基于 SHA-256 清单的安全增量更新 |
-| `alh verify [dir] [--strict] [--run-checks]` | 文档结构、规范状态、活跃变更、规则漂移与代码测试校验 |
+| `alh verify [dir] [--strict] [--run-checks]` | 文档结构、`code_refs` 实时文档-代码漂移、规范状态、规则漂移与代码测试校验 |
 | `alh change <new\|list\|status\|verify\|archive>` | 轻量双文件变更流与 `SPEC.md` 归档沉淀 |
 | `alh rules <compile\|check\|list> [dir]` | 6 宿主单源路径级规则编译与漂移检查 |
 | `alh hooks <install\|status\|uninstall> [dir]` | 安装、查看或卸载跨工具通用 Git `pre-commit` / `pre-push` 护栏 |
-| `alh review [dir] [--reviewer codex\|claude\|gemini]` | 调用只读沙箱异构模型交叉审查 `git diff HEAD` |
+| `alh review [dir] [--reviewer codex\|claude\|gemini]` | 调用规范感知只读异构模型，对照映射 `Current` 规范审查 `git diff HEAD` |
 | `alh task <add\|list\|ready\|claim\|done\|graph>` | 零数据库 DAG 任务账本与原子文件锁认领 |
 | `alh ralph [dir] [--max-iterations N]` | 独立上下文自治循环（联动 DAG 账本与停滞/死锁熔断） |
 | `alh eval <list\|run\|scaffold\|grade>` | 12 题行为与 Token/Cache 消融评测引擎 |
@@ -187,7 +204,7 @@ alh init . --lean
 
 ## 适用边界、平台支持与安全
 
-- **平台验证**：Linux 与 macOS（Node.js 18 / 22 / 24）已通过 GitHub Actions 全量 171 项回归测试；内置 Windows PowerShell 引导脚本（Git Hooks 依赖 Git Bash，当前为实验性支持）。
+- **平台验证**：Linux 与 macOS（Node.js 18 / 22 / 24）已通过 GitHub Actions 全量 174 项回归测试；内置 Windows PowerShell 引导脚本（Git Hooks 依赖 Git Bash，当前为实验性支持）。
 - **评估边界**：`npm run check` 与 `mock-oracle` 仅用于验证脚本、模板与判分器本身，不代表真实 LLM 精度；真实模型结论需按 [docs/agent-evaluation.md](docs/agent-evaluation.md) 在目标 CLI 上运行 `alh eval` 获取。
 - **安全与隐私**：安全模型与漏洞私下上报方式见 [SECURITY.md](SECURITY.md)。
 - **参与贡献**：请参阅 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [AGENTS.md](AGENTS.md)。

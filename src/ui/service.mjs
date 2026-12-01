@@ -47,6 +47,7 @@ import {
   completeTask,
 } from "../core/task-ledger.mjs";
 import { computeStats } from "../core/audit.mjs";
+import { detectWorkingTreeDocDrift } from "../core/doc-drift.mjs";
 import { EVAL_CASES, EVAL_SUITES } from "../core/eval-fixtures.mjs";
 import {
   VALID_ARMS,
@@ -289,8 +290,9 @@ export async function getHealthSnapshot(targetDir) {
     }
   }
 
-  // 5. Audit telemetry stats
+  // 5. Audit telemetry stats & working-tree doc-code drift
   const stats = computeStats(targetDir);
+  const docDrift = await detectWorkingTreeDocDrift(targetDir);
 
   // 6. Build explicit, de-duplicated diagnostics list (no black-box counts)
   const critical = [];
@@ -348,6 +350,12 @@ export async function getHealthSnapshot(targetDir) {
       message: "agentlock-harness.json commands.test is empty (code test backpressure inactive)",
     });
   }
+  for (const d of docDrift.staleDocs) {
+    advisory.push({
+      category: "doc-drift",
+      message: `${d.document} may be stale (code edited: ${d.matchedCodeFiles.join(", ")})`,
+    });
+  }
 
   const level = !isAdopted
     ? "unadopted"
@@ -365,6 +373,7 @@ export async function getHealthSnapshot(targetDir) {
     detectedStacks: scan.detectedStacks,
     budgets,
     v1Docs,
+    docDrift,
     specDiscovery,
     rules,
     hooks,

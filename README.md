@@ -9,7 +9,7 @@
 [![CI](https://github.com/yjfkpyu/AgentLock-Harness/actions/workflows/docs.yml/badge.svg)](https://github.com/yjfkpyu/AgentLock-Harness/actions/workflows/docs.yml)
 [![Node >= 18](https://img.shields.io/badge/node-%3E%3D18.0.0-339933?logo=node.js&logoColor=white)](package.json)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-6366f1)](package.json)
-[![Tests](https://img.shields.io/badge/tests-171%20passing-10b981)](tests/)
+[![Tests](https://img.shields.io/badge/tests-174%20passing-10b981)](tests/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Release Notes (v0.1.0)](RELEASE_NOTES.md) · [Roadmap](docs/roadmap.md) · [Evaluation Protocol](docs/agent-evaluation.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md)
@@ -105,6 +105,22 @@ Measured via `alh eval run --suite frontier --agent codex` (all runs completed, 
 
 ---
 
+## Keeping Docs, Rules & Code in Sync (5-Layer Anti-Drift)
+
+Most AI doc tools stop at generating Markdown. Three months later, code moves on, docs go stale, and stale specs actively mislead agents. AgentLock Harness combines **0-token deterministic guards** with **spec-aware semantic review**:
+
+| Layer | Mechanism | What It Catches | Cost |
+| :--- | :--- | :--- | :---: |
+| **1. Contract Hygiene** | `validate-docs` + `code_refs` (`alh map`) | Broken links, `TODO`/placeholders left in `Current` specs, missing `code_refs` paths, or oversized entry files | 0 tokens |
+| **2. Commit & Live Drift Guard** | `staged-guard.mjs` + `alh verify` + `alh ui` | Editing code covered by a `Current` doc's `code_refs` without updating that doc (warns by default; opt-in hard block via `guardrails.requireDocSyncOnMappedChanges: true`, one-off bypass `AGENTLOCK_HARNESS_SKIP_DOC_DRIFT=1`) | 0 tokens |
+| **3. Change Crystallization** | `alh change` + `stop-gate.mjs` | Skipping acceptance checks before exit; archiving appends verified deltas straight into `SPEC.md` | 0 tokens |
+| **4. 6-Host & Legacy Isolation** | `alh rules check` + `alh adopt` | Drift across Claude/Codex/Gemini/Cursor/Copilot rules, or duplicate parallel templates beside legacy `docs/` | 0 tokens |
+| **5. Semantic Drift Audit** | Spec-aware `alh review` (`cross-review.mjs`) | Subtle behavior shifts (e.g., timeout `30s → 60s`, changed defaults/error shapes) by auto-injecting mapped `Current` specs (≤6k chars) into the read-only cross-model diff audit | On demand |
+
+> **Honest boundary**: Deterministic scripts catch structural drift and forgotten doc updates at 0 tokens, but cannot read prose intent. Layer 5 (`alh review`) closes that semantic gap right before merge.
+
+---
+
 ## Already Using `AGENTS.md`, Cursor Rules, OpenSpec, or Beads?
 
 You do **not** have to replace your existing workflow. Teams layer AgentLock Harness on top for three things Markdown instructions alone cannot do:
@@ -118,6 +134,7 @@ You do **not** have to replace your existing workflow. Teams layer AgentLock Har
 | Area | Popular Tools | Typical Trade-Off | AgentLock Harness |
 | :--- | :--- | :--- | :--- |
 | **Spec Workflows** | OpenSpec / GitHub Spec Kit | Often requires 4+ files per change even for small tasks; checklist boxes are not enforced on exit | Respects existing OpenSpec / Spec Kit / `SPEC.md`; otherwise uses a 2-file `alh change` flow (`delta.md` + `acceptance.md`), skips 1–3 file fixes, blocks unchecked ACs in `stop-gate.mjs`, and crystallizes `SPEC.md` on archive |
+| **Doc-Code Anti-Drift** | Static Docs / Spec Generators | Generates docs once, with no commit-time mapping or semantic audit when code changes later | `code_refs` commit/working-tree drift guard (`staged-guard`, `alh verify`, `alh ui`) + opt-in hard block + spec-aware `alh review` semantic diff audit |
 | **Multi-Host Rules** | Rulesync / Ruler | Focuses on format conversion; timestamps can bust KV caches and rules are separate from runtime checks | Compiles 1 source to **6 hosts** with **zero timestamps**, ships standalone `rules-drift-check.mjs`, and pairs with Hook/Git gates |
 | **Context & Skills** | Superpowers / BMad Method / Cline Memory Bank | Always-loaded skills and full-read memory banks grow with the repo and add measurable latency/token cost | Enforces strict entry budgets (`<=50L`/`60L`/`80L`), replaceable `SESSION.md`, and `--lean` single-host adapters |
 | **Task Graphs** | Beads | Depends on external storage (e.g. Dolt) or background daemons | **Zero-DB** `tasks.json` DAG ledger + OS `O_CREAT \| O_EXCL` atomic locks + DFS cycle checks |
@@ -173,11 +190,11 @@ alh init . --lean --locale en-US
 | `alh ui [dir] [--port 4318] [--no-open]` | Launch zero-dependency local Web Console (`127.0.0.1` + anti-CSRF token) |
 | `alh adopt [dir] [--lean] [--docs-strategy thin-route\|archive-switch]` | Brownfield scan, dual legacy-doc migration, auto Git hooks & CLI audit |
 | `alh init [dir] [--lean]` / `alh update [dir]` | Greenfield scaffold / SHA-256 manifest safe incremental update |
-| `alh verify [dir] [--strict] [--run-checks]` | Deterministic doc structure, spec status, rule drift & test backpressure check |
+| `alh verify [dir] [--strict] [--run-checks]` | Deterministic doc structure, live `code_refs` doc-code drift, spec status, rule drift & test backpressure check |
 | `alh change <new\|list\|status\|verify\|archive>` | 2-file change workflow with lazy `SPEC.md` crystallization |
 | `alh rules <compile\|check\|list> [dir]` | 6-host single-source path-scoped rule compiler & drift checker |
 | `alh hooks <install\|status\|uninstall> [dir]` | Install, inspect, or remove universal Git `pre-commit` / `pre-push` guardrails |
-| `alh review [dir] [--reviewer codex\|claude\|gemini]` | Run read-only cross-model diff review against `git diff HEAD` |
+| `alh review [dir] [--reviewer codex\|claude\|gemini]` | Run spec-aware read-only cross-model diff audit against `git diff HEAD` and mapped `Current` docs |
 | `alh task <add\|list\|ready\|claim\|done\|graph>` | Zero-DB DAG task ledger with atomic file locking |
 | `alh ralph [dir] [--max-iterations N]` | Unattended fresh-context loop wired to DAG ledger & stall/deadlock breakers |
 | `alh eval <list\|run\|scaffold\|grade>` | 12-case behavioral + Token/Cache ablation engine |
@@ -188,7 +205,7 @@ alh init . --lean --locale en-US
 
 ## Scope, Platform Support & Security
 
-- **CI Coverage**: Tested on Linux and macOS across Node.js 18, 22, and 24 (171 passing tests). Windows PowerShell bootstrap is included (Git Hooks rely on Git Bash; experimental).
+- **CI Coverage**: Tested on Linux and macOS across Node.js 18, 22, and 24 (174 passing tests). Windows PowerShell bootstrap is included (Git Hooks rely on Git Bash; experimental).
 - **Evaluation Boundaries**: `npm run check` and `mock-oracle` verify scripts, templates, and graders — not LLM accuracy. Real model numbers require running `alh eval` with your own CLI driver per [docs/agent-evaluation.md](docs/agent-evaluation.md).
 - **Security**: Local-first threat model and private vulnerability reporting are documented in [SECURITY.md](SECURITY.md).
 - **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
