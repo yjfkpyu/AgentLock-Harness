@@ -120,23 +120,45 @@ export function classifyDirectory(targetDir) {
   };
 }
 
-function readEntryBudgets(targetDir, localeHint = "zh-CN") {
+function readEntryBudgets(targetDir, explicitLocale = null) {
   const docsCfg = readJsonSafe(path.join(targetDir, "docs.config.json"));
-  const isEn = localeHint === "en-US";
-  const defaults = {
-    "AGENTS.md": { maxLines: 50, maxChars: isEn ? 3600 : 1400 },
-    "SESSION.md": { maxLines: 60, maxChars: isEn ? 4000 : 1800 },
-    "docs/00-context.md": { maxLines: 80, maxChars: isEn ? 4400 : 2200 },
-  };
   const cfgBudgets = docsCfg?.entryBudgets || {};
-  return Object.entries(defaults).map(([relPath, def]) => {
+  const baseLines = {
+    "AGENTS.md": 50,
+    "SESSION.md": 60,
+    "docs/00-context.md": 80,
+  };
+  const zhChars = {
+    "AGENTS.md": 1400,
+    "SESSION.md": 1800,
+    "docs/00-context.md": 2200,
+  };
+  const enChars = {
+    "AGENTS.md": 3600,
+    "SESSION.md": 4000,
+    "docs/00-context.md": 4400,
+  };
+
+  return Object.keys(baseLines).map((relPath) => {
     const absPath = path.join(targetDir, relPath);
-    const maxLines = cfgBudgets[relPath]?.lines || cfgBudgets[relPath]?.maxLines || def.maxLines;
-    const maxChars = cfgBudgets[relPath]?.characters || cfgBudgets[relPath]?.maxChars || def.maxChars;
-    if (!fs.existsSync(absPath)) {
+    const exists = fs.existsSync(absPath);
+    const content = exists ? fs.readFileSync(absPath, "utf-8") : "";
+    const inferredLocale =
+      docsCfg?.locale ||
+      explicitLocale ||
+      (exists && !/[\u3400-\u9fff]/.test(content) ? "en-US" : "zh-CN");
+    const isEn = inferredLocale === "en-US";
+    const maxLines = cfgBudgets[relPath]?.lines || cfgBudgets[relPath]?.maxLines || baseLines[relPath];
+    const maxChars =
+      cfgBudgets[relPath]?.characters ||
+      cfgBudgets[relPath]?.maxChars ||
+      (isEn ? enChars[relPath] : zhChars[relPath]);
+
+    if (!exists) {
       return {
         path: relPath,
         exists: false,
+        detectedLocale: inferredLocale,
         lines: 0,
         chars: 0,
         maxLines,
@@ -146,7 +168,6 @@ function readEntryBudgets(targetDir, localeHint = "zh-CN") {
         status: "missing",
       };
     }
-    const content = fs.readFileSync(absPath, "utf-8");
     const lines = content === "" ? 0 : content.replace(/\r\n/g, "\n").split("\n").length;
     const chars = [...content].length;
     const lineRatio = Number((lines / maxLines).toFixed(3));
@@ -156,6 +177,7 @@ function readEntryBudgets(targetDir, localeHint = "zh-CN") {
     return {
       path: relPath,
       exists: true,
+      detectedLocale: inferredLocale,
       lines,
       chars,
       maxLines,
@@ -196,16 +218,17 @@ export function getWorkspaceMeta(targetDir) {
 export async function getHealthSnapshot(targetDir) {
   const dirInfo = classifyDirectory(targetDir);
   const harnessCfg = readJsonSafe(path.join(targetDir, HARNESS_CONFIG_FILE));
-  const locale = harnessCfg?.locale === "en-US" ? "en-US" : "zh-CN";
-  const budgets = readEntryBudgets(targetDir, locale);
+  const explicitLocale = harnessCfg?.locale === "en-US" || harnessCfg?.locale === "zh-CN" ? harnessCfg.locale : null;
+  const budgets = readEntryBudgets(targetDir, explicitLocale);
   const specDiscovery = discoverSpecs(targetDir);
   const scan = scanRepository(targetDir);
+  const isAdopted = Boolean(dirInfo.hasHarness || dirInfo.hasV1);
 
-  // 1. v1 document validation (read-only)
+  // 1. v1 document validation (only for repos that actually adopted v1 docs.config.json / .agentlock.json)
   let v1Docs = { checked: false, files: 0, errors: [], warnings: [] };
   const hasV1Config = fs.existsSync(path.join(targetDir, "docs.config.json"));
-  const hasAdoptReport = fs.existsSync(path.join(targetDir, `${HARNESS_DIR}/ADOPT_REPORT.md`));
-  if (hasV1Config || (!hasAdoptReport && fs.existsSync(path.join(targetDir, "AGENTS.md")))) {
+  const hasV1Manifest = fs.existsSync(path.join(targetDir, ".agentlock.json"));
+  if (hasV1Config || hasV1Manifest) {
     try {
       const { validate } = await loadV1Validator();
       const res = validate(targetDir, { mode: "project" });
@@ -255,7 +278,7 @@ export async function getHealthSnapshot(targetDir) {
   const hooks = runHooks("status", { target: targetDir, quiet: true });
 
   // 4. Changes & Tasks summary
-  const changes = listChanges(targetDir, { includeArchived: true });
+  const changes = listWorkspaceChanges(targetDir);
   const ledger = readLedger(targetDir);
   const readyTasks = computeReadyTasks(ledger.tasks);
   let hasCycle = false;
@@ -269,20 +292,70 @@ export async function getHealthSnapshot(targetDir) {
   // 5. Audit telemetry stats
   const stats = computeStats(targetDir);
 
-  // Compute overall status pill
-  const activeChangesWithPendingAc = changes.active.filter((ch) => !ch.readyToArchive).length;
-  const overBudgetCount = budgets.filter((b) => b.status === "over").length;
-  const warnBudgetCount = budgets.filter((b) => b.status === "warn").length;
-  const criticalIssues =
-    v1Docs.errors.length +
-    (rules.ok ? 0 : 1) +
-    (hasCycle ? 1 : 0) +
-    overBudgetCount;
-  const advisoryIssues =
-    v1Docs.warnings.length +
-    warnBudgetCount +
-    activeChangesWithPendingAc +
-    (harnessCfg && !harnessCfg.commands?.test ? 1 : 0);
+  // 6. Build explicit, de-duplicated diagnostics list (no black-box counts)
+  const critical = [];
+  const advisory = [];
+
+  for (const err of v1Docs.errors) {
+    critical.push({ category: "v1-docs", message: err });
+  }
+  if (!rules.ok) {
+    const parts = [
+      ...(rules.missing || []).map((p) => `missing: ${p}`),
+      ...(rules.drifted || []).map((p) => `drifted: ${p}`),
+      ...(rules.stale || []).map((p) => `stale: ${p}`),
+    ];
+    critical.push({
+      category: "rules",
+      message: rules.error || `Rule drift detected (${parts.slice(0, 4).join(", ")})`,
+    });
+  }
+  if (hasCycle) {
+    critical.push({ category: "tasks", message: "DAG task ledger contains a dependency cycle (.agentlock-harness/tasks.json)" });
+  }
+
+  for (const w of v1Docs.warnings) {
+    advisory.push({ category: "v1-docs", message: w });
+  }
+
+  // Entry budgets are advisory (per AgentLock v1 rule); avoid duplicating budget warnings already in v1Docs.warnings
+  const v1WarnJoined = v1Docs.warnings.join("\n");
+  for (const b of budgets) {
+    if (!b.exists) continue;
+    if (b.status === "over" && !v1WarnJoined.includes(`${b.path}:`)) {
+      advisory.push({
+        category: "budget",
+        message: `${b.path}: exceeds entry budget (${b.lines}/${b.maxLines}L, ${b.chars}/${b.maxChars}C)`,
+      });
+    } else if (b.status === "warn" && !v1WarnJoined.includes(`${b.path}:`)) {
+      advisory.push({
+        category: "budget",
+        message: `${b.path}: approaching entry budget (${b.lines}/${b.maxLines}L, ${b.chars}/${b.maxChars}C)`,
+      });
+    }
+  }
+
+  const activeChangesWithPendingAc = changes.active.filter((ch) => !ch.readyToArchive);
+  for (const ch of activeChangesWithPendingAc) {
+    advisory.push({
+      category: "changes",
+      message: `Active change "${ch.slug}" has ${ch.acceptance.open} unchecked acceptance item(s)`,
+    });
+  }
+  if (harnessCfg && harnessCfg.mode !== "docs-only" && !harnessCfg.commands?.test) {
+    advisory.push({
+      category: "backpressure",
+      message: "agentlock-harness.json commands.test is empty (code test backpressure inactive)",
+    });
+  }
+
+  const level = !isAdopted
+    ? "unadopted"
+    : critical.length > 0
+      ? "error"
+      : advisory.length > 0
+        ? "warn"
+        : "healthy";
 
   return {
     version: PKG_VERSION,
@@ -298,7 +371,7 @@ export async function getHealthSnapshot(targetDir) {
     changesSummary: {
       activeCount: changes.active.length,
       archivedCount: changes.archived.length,
-      pendingAcCount: activeChangesWithPendingAc,
+      pendingAcCount: activeChangesWithPendingAc.length,
     },
     tasksSummary: {
       total: ledger.tasks.length,
@@ -309,10 +382,14 @@ export async function getHealthSnapshot(targetDir) {
       hasCycle,
     },
     stats,
+    diagnostics: {
+      critical,
+      advisory,
+    },
     summaryStatus: {
-      level: criticalIssues > 0 ? "error" : advisoryIssues > 0 ? "warn" : "healthy",
-      criticalIssues,
-      advisoryIssues,
+      level,
+      criticalIssues: critical.length,
+      advisoryIssues: advisory.length,
     },
   };
 }

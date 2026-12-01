@@ -298,3 +298,33 @@ test("alh ui end-to-end APIs: adopt -> health -> hooks -> change/SPEC crystalliz
     fs.rmSync(repoDir, { recursive: true, force: true });
   }
 });
+
+test("alh ui health reports unadopted state without false v1 errors and auto-detects English AGENTS.md budget", async () => {
+  const repoDir = makeBrownfieldGitRepo();
+  // Hand-authored English AGENTS.md (~2,200 chars, well within EN 3600 cap, exceeds ZH 1400 cap)
+  fs.writeFileSync(
+    path.join(repoDir, "AGENTS.md"),
+    "# Maintaining Demo App\n\n" + "Keep code clean and well tested with deterministic checks.\n".repeat(38),
+    "utf-8"
+  );
+  const ui = createUiServer({ workspaceDir: repoDir, port: 0 });
+  const info = await ui.start();
+  const headers = { "X-ALH-Token": info.token };
+
+  try {
+    const health = await (await fetch(`${info.baseUrl}/api/health`, { headers })).json();
+    assert.equal(health.ok, true);
+    assert.equal(health.summaryStatus.level, "unadopted");
+    assert.equal(health.summaryStatus.criticalIssues, 0);
+    assert.equal(health.v1Docs.checked, false, "Unadopted repos must not run strict v1 validation");
+    assert.equal(health.diagnostics.critical.length, 0);
+
+    const agentsBudget = health.budgets.find((b) => b.path === "AGENTS.md");
+    assert.equal(agentsBudget.detectedLocale, "en-US");
+    assert.equal(agentsBudget.maxChars, 3600);
+    assert.equal(agentsBudget.status, "ok", "2200-char English AGENTS.md must be healthy under 3600 cap");
+  } finally {
+    await ui.close();
+    fs.rmSync(repoDir, { recursive: true, force: true });
+  }
+});

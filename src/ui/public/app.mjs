@@ -438,7 +438,7 @@ function renderChrome() {
 
   const dot = document.getElementById("nav-health-dot");
   const lvl = state.health.summaryStatus.level;
-  dot.className = `status-dot ${lvl === "healthy" ? "dot-ok" : lvl === "warn" ? "dot-warn" : "dot-err"}`;
+  dot.className = `status-dot ${lvl === "healthy" ? "dot-ok" : lvl === "warn" ? "dot-warn" : lvl === "unadopted" ? "dot-muted" : "dot-err"}`;
 
   const badge = document.getElementById("nav-changes-badge");
   const activeCount = state.changes.active.length;
@@ -464,8 +464,36 @@ function renderHealthPanel() {
   // KPI Row
   const lvl = h.summaryStatus.level;
   const statusLabel =
-    lvl === "healthy" ? zh("全部绿灯", "Healthy") : lvl === "warn" ? zh("存在提示", "Advisory") : zh("需要处理", "Action Needed");
-  const statusPillClass = lvl === "healthy" ? "pill-ok" : lvl === "warn" ? "pill-warn" : "pill-err";
+    lvl === "unadopted"
+      ? zh("待接入", "Not Adopted")
+      : lvl === "healthy"
+        ? zh("全部绿灯", "Healthy")
+        : lvl === "warn"
+          ? zh("存在提示", "Advisory")
+          : zh("需要处理", "Action Needed");
+  const statusPillClass =
+    lvl === "unadopted" ? "pill-accent" : lvl === "healthy" ? "pill-ok" : lvl === "warn" ? "pill-warn" : "pill-err";
+
+  if (lvl === "unadopted") {
+    root.append(
+      el(
+        "div",
+        { class: "banner banner-info" },
+        el("span", {
+          text: zh(
+            "当前工作区尚未接入 AgentLock Harness（已跳过 v1 强规则校验以避免误报）。点击右侧按钮可预览无损接入方案。",
+            "This workspace has not adopted AgentLock Harness yet (strict v1 checks skipped to avoid false alarms). Preview non-destructive onboarding anytime."
+          ),
+        }),
+        el("button", {
+          type: "button",
+          class: "btn btn-primary btn-sm",
+          text: zh("前往向导接入", "Open Onboarding"),
+          onclick: () => switchView("onboarding"),
+        })
+      )
+    );
+  }
 
   const hooksActive = Boolean(h.hooks?.active);
   const hooksSwitch = el("button", {
@@ -546,6 +574,77 @@ function renderHealthPanel() {
     )
   );
 
+  // Diagnostics Details Card (transparent breakdown of every critical & advisory item)
+  const diag = h.diagnostics || { critical: [], advisory: [] };
+  if (diag.critical.length > 0 || diag.advisory.length > 0) {
+    const diagBlocks = [];
+    if (diag.critical.length > 0) {
+      diagBlocks.push(
+        el(
+          "div",
+          { class: "item-list" },
+          diag.critical.map((item) =>
+            el(
+              "div",
+              { class: "list-row" },
+              el(
+                "div",
+                { style: "display:flex;align-items:center;gap:8px;flex-wrap:wrap" },
+                el("span", { class: "pill pill-err", text: item.category }),
+                el("span", { class: "mono-xs", text: item.message })
+              )
+            )
+          )
+        )
+      );
+    }
+    if (diag.advisory.length > 0) {
+      diagBlocks.push(
+        el(
+          "details",
+          { class: "cli-details", open: diag.critical.length === 0 && diag.advisory.length <= 5 },
+          el("summary", { text: `${zh("展开提示项明细", "Show advisory details")} (${diag.advisory.length})` }),
+          el(
+            "div",
+            { class: "item-list", style: "margin-top:8px" },
+            diag.advisory.map((item) =>
+              el(
+                "div",
+                { class: "list-row" },
+                el(
+                  "div",
+                  { style: "display:flex;align-items:center;gap:8px;flex-wrap:wrap" },
+                  el("span", { class: "pill pill-warn", text: item.category }),
+                  el("span", { class: "mono-xs", text: item.message })
+                )
+              )
+            )
+          )
+        )
+      );
+    }
+    root.append(
+      el(
+        "div",
+        { class: "card" },
+        el(
+          "div",
+          { class: "card-header" },
+          el(
+            "div",
+            {},
+            el("h2", { class: "card-title", text: zh("诊断明细（阻断项与提示项）", "Diagnostics Breakdown") }),
+            el("p", {
+              class: "card-desc",
+              text: `${zh("阻断项", "Critical")}: ${diag.critical.length} · ${zh("提示项", "Advisories")}: ${diag.advisory.length}`,
+            })
+          )
+        ),
+        diagBlocks
+      )
+    );
+  }
+
   // Row 2: Entry Budget Meters + Spec & Rules Card
   const budgetRows = h.budgets.map((b) => {
     const pct = Math.min(100, Math.round(Math.max(b.lineRatio, b.charRatio) * 100));
@@ -558,7 +657,12 @@ function renderHealthPanel() {
       el(
         "div",
         { class: "meter-meta" },
-        el("span", { class: "mono", text: b.path }),
+        el(
+          "div",
+          { class: "card-actions" },
+          el("span", { class: "mono", text: b.path }),
+          b.exists && b.detectedLocale ? el("span", { class: "pill pill-muted", text: b.detectedLocale === "en-US" ? "EN" : "ZH" }) : null
+        ),
         el(
           "div",
           { class: "card-actions" },
