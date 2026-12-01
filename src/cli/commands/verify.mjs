@@ -8,6 +8,7 @@ import { checkRulesDrift } from "../../core/rules-compiler.mjs";
 import { readLedger, hasDependencyCycle, computeReadyTasks, TASKS_REL } from "../../core/task-ledger.mjs";
 import { listChanges } from "../../core/change-flow.mjs";
 import { discoverSpecs } from "../../core/adopt.mjs";
+import { PKG_VERSION } from "../../core/version.mjs";
 
 async function loadV1Validator() {
   const modPath = path.join(REPO_ROOT, "templates/zh-CN/scripts/validate-docs.mjs");
@@ -19,7 +20,7 @@ export async function runVerify(flags = {}) {
   const strict = Boolean(flags.strict);
   const runChecks = Boolean(flags.runChecks);
 
-  banner("AgentLock Harness v3.4 Verify — 文档契约 + 规则零漂移 + 多宿主护栏 + 背压", `目标目录: ${targetDir}`);
+  banner(`AgentLock Harness v${PKG_VERSION} Verify — 文档契约 + 规则零漂移 + 多宿主护栏 + 背压`, `目标目录: ${targetDir}`);
 
   let failures = 0;
 
@@ -244,6 +245,6 @@ export async function runVerify(flags = {}) {
     fail(`校验未通过，共发现 ${failures} 项阻塞问题。`);
     return { ok: false, failures };
   }
-  ok("AgentLock Harness v3.4 全部确定性校验通过！");
+  ok(`AgentLock Harness v${PKG_VERSION} 全部确定性校验通过！`);
   return { ok: true, failures: 0 };
 }

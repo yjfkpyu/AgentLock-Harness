@@ -1,5 +1,23 @@
 # Release Notes
 
+## v3.5.0 — Zero-Dependency Local Web Console (`alh ui`) & Unified CLI Versioning
+
+Released: 2026-12-01.
+
+- **Zero-Dependency Local Web Console (`alh ui [dir] [--port 4318] [--no-open]`)**:
+  - Built purely on Node.js `node:http` + zero-build native HTML/CSS/ESM (`src/ui/server.mjs`, `src/ui/service.mjs`, `src/ui/public/`) with **`package.json` `dependencies` remaining strictly empty** and **zero files written to inspected repositories**.
+  - **Defense-in-Depth Local Security**: Strictly binds `127.0.0.1` only (never `0.0.0.0`), generates a 24-byte random session token scrubbed from the URL via `history.replaceState`, enforces `X-ALH-Token` (`timingSafeEqual`), `Host` allowlist (DNS Rebinding protection), `Origin` + `Sec-Fetch-Site` checks (CSRF protection), per-request nonce CSP, and explicit confirmation gates before mutating target repositories.
+  - **4 Visual Workbench Panels (Light/Dark System Theme + zh-CN/en-US UI)**:
+    1. **Health & Guardrails**: Real-time `AGENTS.md` / `SESSION.md` / `docs/00-context.md` entry budget meters, Spec discovery & 6-host rule zero-drift recompile, one-click universal Git Hooks toggle, SSE streaming `verify` / `review` log console, and `alh stats` SVG telemetry bar chart.
+    2. **Onboarding & Toolchain Doctor**: Auto-classifies empty vs brownfield vs adopted repos, dry-run file-tree preview before confirmed write, and local CLI doctor cards with one-click confirmed installation.
+    3. **Spec Change Board & DAG Ledger**: Create changes, edit `delta.md`, interactively check off `acceptance.md` boxes with instant persistence, unlock one-click archive + `SPEC.md` crystallization, and manage `alh task` DAG states.
+    4. **Eval Lab**: Stream `core`/`hard`/`frontier` suites via SSE with native SVG grouped comparison charts (Pass Rate, Cache Hit %, Duration, Billable Tokens), strict paired summary table, and local `report.json` history loader.
+  - Every major workflow card includes a collapsible **equivalent CLI command** with one-click copy for CI pipelines.
+- **Unified CLI Version Source (`src/core/version.mjs`)**:
+  - Eliminated hardcoded version drift across CLI banners (`adopt`, `init`, `verify`, `eval`, `ralph`, and `scripts/bootstrap.*`).
+- **Automated Verification (`tests/v35-web-ui.test.mjs`)**:
+  - Added end-to-end security, zero-pollution, REST, and SSE regression tests covering `127.0.0.1` binding, `401/403` token/Origin/Host rejection, dry-run zero writes, hooks toggle, change archive → `SPEC.md` crystallization, DAG tasks, and streaming verify/eval.
+
 ## v3.4.1 — Real-World Brownfield Ergonomics, Revamped README & Local Agent Handoff Blueprint
 
 Released: 2026-11-30.

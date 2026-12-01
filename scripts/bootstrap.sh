@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-echo "=== AgentLock Harness v2.0 跨平台一键引导 (macOS / Linux) ==="
+echo "=== AgentLock Harness 跨平台一键引导 (macOS / Linux) ==="
 
 if ! command -v node >/dev/null 2>&1; then
   echo "[Error] 未检测到 Node.js (>=18)，请先安装 Node.js。"

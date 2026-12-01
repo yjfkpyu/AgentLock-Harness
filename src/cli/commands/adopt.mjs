@@ -16,6 +16,7 @@ import {
   sha256,
 } from "../../core/harness-writer.mjs";
 import { compileRules } from "../../core/rules-compiler.mjs";
+import { PKG_VERSION } from "../../core/version.mjs";
 import { runHooks } from "./hooks.mjs";
 
 async function loadV1Initializer(locale) {
@@ -69,7 +70,7 @@ export async function runAdopt(flags = {}) {
 
   if (!jsonMode) {
     banner(
-      "AgentLock Harness v3.4 Adopt — 智能存量探测、规范自举与无损接入",
+      `AgentLock Harness v${PKG_VERSION} Adopt — 智能存量探测、规范自举与无损接入`,
       `目标目录: ${targetDir} | 模式: ${modeId}${leanMode ? " (哑铃零税 --lean)" : ""} | 语言: ${locale}${dryRun ? " | DRY-RUN 预览" : ""}`
     );
     step(1, 4, "只读扫描存量仓库技术栈、规范资产、命令与既有 AI 配置");
@@ -264,12 +265,15 @@ export async function runAdopt(flags = {}) {
     missingTools,
     scan,
     harnessWritten: harnessResult.writtenFiles,
+    harnessPlanned: harnessResult.actions
+      .filter((a) => a.action === "create" || a.action === "update")
+      .map((a) => a.path),
     rulesResult,
   };
 
-  if (jsonMode) {
+  if (jsonMode && !flags.silent) {
     console.log(JSON.stringify(summary, null, 2));
-  } else {
+  } else if (!jsonMode) {
     console.log("");
     ok(c.green(dryRun ? "存量项目接入预览完成（--dry-run 未写入文件）。" : "存量项目智能无损接入完成！"));
     info(`建议运行 ${c.bold(`alh verify "${targetDir}"`)} 核验文档契约、规范状态、规则零漂移与护栏状态。`);

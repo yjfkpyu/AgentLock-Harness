@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { banner, ok, warn, fail, info, c } from "../colors.mjs";
 import { HARNESS_CONFIG_FILE, HARNESS_DIR } from "../../core/harness-writer.mjs";
 import { buildAgentInvocation } from "../../core/agent-runner.mjs";
+import { PKG_VERSION } from "../../core/version.mjs";
 import { readLedger, computeReadyTasks, TASKS_REL } from "../../core/task-ledger.mjs";
 import { recordEvent } from "../../core/audit.mjs";
 
@@ -66,7 +67,7 @@ export function runRalph(flags = {}) {
   const dryRun = Boolean(flags.dryRun);
   const cfgPath = path.join(targetDir, HARNESS_CONFIG_FILE);
 
-  banner("AgentLock Harness v2.3 Ralph — 独立上下文自治循环调度器", `工作区: ${targetDir}`);
+  banner(`AgentLock Harness v${PKG_VERSION} Ralph — 独立上下文自治循环调度器`, `工作区: ${targetDir}`);
 
   if (!fs.existsSync(cfgPath)) {
     fail(`未找到 ${HARNESS_CONFIG_FILE}，请先运行 alh init --mode ralph-factory`);

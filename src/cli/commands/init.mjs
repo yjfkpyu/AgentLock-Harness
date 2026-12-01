@@ -17,6 +17,7 @@ import { detectEnvironment } from "../../core/detector.mjs";
 import { installMissingTools } from "../../core/installer.mjs";
 import { REPO_ROOT, HARNESS_MANIFEST_FILE, applyHarnessFiles } from "../../core/harness-writer.mjs";
 import { compileRules } from "../../core/rules-compiler.mjs";
+import { PKG_VERSION } from "../../core/version.mjs";
 import { runHooks } from "./hooks.mjs";
 
 async function loadV1Initializer(locale) {
@@ -34,8 +35,8 @@ export async function runInit(flags = {}) {
 
   banner(
     isUpdate
-      ? "AgentLock Harness v2.2 Update — 安全增量升级（保留用户文档与自定义配置）"
-      : "AgentLock Harness v2.2 Init — 6 宿主双轴工程脚手架初始化向导",
+      ? `AgentLock Harness v${PKG_VERSION} Update — 安全增量升级（保留用户文档与自定义配置）`
+      : `AgentLock Harness v${PKG_VERSION} Init — 6 宿主双轴工程脚手架初始化向导`,
     `目标目录: ${targetDir} | 语言: ${locale}${dryRun ? " | 模式: DRY-RUN 预览" : ""}`
   );
 
@@ -214,7 +215,7 @@ export async function runInit(flags = {}) {
     if (dryRun) {
       info("当前为 --dry-run 预览模式，未写入目标目录。去掉 --dry-run 即可正式落盘。");
     } else {
-      ok(c.green("AgentLock Harness v2.2 工程脚手架初始化成功！"));
+      ok(c.green(`AgentLock Harness v${PKG_VERSION} 工程脚手架初始化成功！`));
       info("推荐下一步:");
       console.log(`    1. 完善 ${c.bold("AGENTS.md")} 与 ${c.bold("docs/00-context.md")} 中的真实入口与约束`);
       console.log(`    2. 运行 ${c.bold(`alh verify "${targetDir}"`)} 验证文档契约 + 规则零漂移 + 多宿主护栏`);

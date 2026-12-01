@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script nonce="__CSP_NONCE__">
+    try {
+      var s = localStorage.getItem("alh-color-scheme");
+      if (s === "light" || s === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = s;
+      }
+    } catch (_) {}
+  </script>
+  <title>AgentLock Harness — Local Console</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary Navigation">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="10" width="16" height="11" rx="2.5"></rect>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+            <circle cx="12" cy="15.5" r="1.4" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">AgentLock</div>
+          <div class="brand-meta">
+            <span id="version-badge" class="badge badge-subtle">v3.5.0</span>
+            <span class="brand-tag">Zero-Tax</span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="workspace-trigger" class="workspace-card" title="Switch workspace directory">
+        <div class="workspace-card-top">
+          <span class="workspace-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            </svg>
+          </span>
+          <span id="workspace-name" class="workspace-name">Loading...</span>
+          <span id="workspace-kind-pill" class="pill pill-muted">...</span>
+        </div>
+        <div id="workspace-path" class="workspace-path">...</div>
+      </button>
+
+      <nav class="nav-list" role="tablist" aria-label="Console Sections">
+        <button type="button" class="nav-item active" role="tab" aria-selected="true" data-view="health">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <path d="m9 12 2 2 4-4"></path>
+            </svg>
+          </span>
+          <span class="nav-label" data-i18n="nav.health">健康度与护栏</span>
+          <span id="nav-health-dot" class="status-dot dot-muted" aria-hidden="true"></span>
+        </button>
+
+        <button type="button" class="nav-item" role="tab" aria-selected="false" data-view="onboarding">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v4"></path>
+              <path d="m16.24 7.76 2.83-2.83"></path>
+              <path d="M20 12h2"></path>
+              <path d="M4.93 4.93 7.76 7.76"></path>
+              <path d="M2 12h2"></path>
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 16v6"></path>
+            </svg>
+          </span>
+          <span class="nav-label" data-i18n="nav.onboarding">向导接入与体检</span>
+        </button>
+
+        <button type="button" class="nav-item" role="tab" aria-selected="false" data-view="changes">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+              <path d="M8 10h8"></path>
+              <path d="M8 14h5"></path>
+            </svg>
+          </span>
+          <span class="nav-label" data-i18n="nav.changes">Spec 变更与 DAG</span>
+          <span id="nav-changes-badge" class="nav-count" hidden>0</span>
+        </button>
+
+        <button type="button" class="nav-item" role="tab" aria-selected="false" data-view="eval">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18"></path>
+              <rect x="7" y="10" width="3" height="7" rx="0.8"></rect>
+              <rect x="12" y="6" width="3" height="11" rx="0.8"></rect>
+              <rect x="17" y="12" width="3" height="5" rx="0.8"></rect>
+            </svg>
+          </span>
+          <span class="nav-label" data-i18n="nav.eval">消融评测实验室</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="control-row">
+          <div class="segmented" role="group" aria-label="Color Theme">
+            <button type="button" class="seg-btn" data-theme="system" data-i18n="theme.system">自动</button>
+            <button type="button" class="seg-btn" data-theme="light" data-i18n="theme.light">浅色</button>
+            <button type="button" class="seg-btn" data-theme="dark" data-i18n="theme.dark">深色</button>
+          </div>
+          <button type="button" id="lang-toggle" class="icon-pill" title="Switch UI Language">中/EN</button>
+        </div>
+        <div class="security-pill">
+          <span class="status-dot dot-ok" aria-hidden="true"></span>
+          <span id="host-indicator" class="mono-xs">127.0.0.1 · Local</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="view-title" class="view-title">健康度与护栏</h1>
+          <p id="view-subtitle" class="view-subtitle">实时监控入口预算、规则零漂移、通用 Git 护栏与背压校验</p>
+        </div>
+        <div class="topbar-actions">
+          <span id="topbar-mode-chip" class="chip chip-muted" hidden></span>
+          <button type="button" id="btn-quick-verify" class="btn btn-primary btn-sm">
+            <span data-i18n="action.quickVerify">快速校验</span>
+          </button>
+          <button type="button" id="btn-refresh" class="btn btn-ghost btn-sm" title="Refresh">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+              <path d="M21 3v6h-6"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main id="view-stage" class="stage" tabindex="-1">
+        <div id="auth-warning" class="banner banner-error" hidden></div>
+        <section id="panel-health" class="panel"></section>
+        <section id="panel-onboarding" class="panel" hidden></section>
+        <section id="panel-changes" class="panel" hidden></section>
+        <section id="panel-eval" class="panel" hidden></section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Native Modals (Modern Web Guidance compliant) -->
+  <dialog id="dialog-workspace" class="modal" closedby="any" aria-labelledby="dialog-workspace-title">
+    <form method="dialog" id="form-workspace" class="modal-body">
+      <h1 id="dialog-workspace-title" class="modal-title" data-i18n="dialog.workspaceTitle">切换本地工作区目录</h1>
+      <p class="modal-desc" data-i18n="dialog.workspaceDesc">仅切换当前控制台查看的目标项目路径，绝不会向该目录写入任何 UI 文件。</p>
+      <label class="field">
+        <span class="field-label" data-i18n="dialog.workspacePath">绝对路径</span>
+        <input type="text" id="input-workspace-path" class="input mono" required autofocus placeholder="/path/to/your-project">
+      </label>
+      <div id="workspace-error" class="field-error" hidden></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-workspace-cancel" class="btn btn-ghost" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="btn btn-primary" data-i18n="common.switch">切换目录</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-new-change" class="modal" closedby="any" aria-labelledby="dialog-change-title">
+    <form method="dialog" id="form-new-change" class="modal-body">
+      <h1 id="dialog-change-title" class="modal-title" data-i18n="dialog.newChangeTitle">新建轻量 Spec 变更包</h1>
+      <p class="modal-desc" data-i18n="dialog.newChangeDesc">仅生成 delta.md 与 acceptance.md 两份轻量文件，归档后自动沉淀至 SPEC.md。</p>
+      <label class="field">
+        <span class="field-label">Slug (a-z, 0-9, -)</span>
+        <input type="text" id="input-change-slug" class="input mono" required autofocus placeholder="add-rate-limiter">
+      </label>
+      <label class="field">
+        <span class="field-label" data-i18n="dialog.changeTitleLabel">变更标题</span>
+        <input type="text" id="input-change-title" class="input" placeholder="API Rate Limiter Contract">
+      </label>
+      <div id="new-change-error" class="field-error" hidden></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-change-cancel" class="btn btn-ghost" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="btn btn-primary" data-i18n="common.create">创建变更包</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-confirm" class="modal" closedby="closerequest" aria-labelledby="dialog-confirm-title">
+    <form method="dialog" class="modal-body">
+      <h1 id="dialog-confirm-title" class="modal-title">Confirm Action</h1>
+      <p id="dialog-confirm-desc" class="modal-desc"></p>
+      <pre id="dialog-confirm-cli" class="code-preview" hidden></pre>
+      <div class="modal-actions">
+        <button value="cancel" class="btn btn-ghost" autofocus data-i18n="common.cancel">取消</button>
+        <button value="confirm" id="btn-confirm-ok" class="btn btn-primary" data-i18n="common.confirm">确认执行</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Accessible Toast Stack -->
+  <div id="toast-region" class="toast-region" role="region" aria-label="Notifications" aria-live="polite"></div>
+
+  <script type="module" nonce="__CSP_NONCE__" src="/app.mjs"></script>
+</body>
+</html>

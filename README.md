@@ -2,7 +2,7 @@
 
 > **把 AI 编程护栏做成「负成本安全网」—— 零第三方依赖、哑铃型零税架构、自带真机 Token 消融评测引擎的 6 宿主 Agentic & Harness Engineering 平台。**
 
-[v3.4.1 发布说明](RELEASE_NOTES.md) · [演进路线图](docs/v3-roadmap.md) · [行为评估协议](docs/agent-evaluation.md) · [English README](README.en.md) · [MIT](LICENSE)
+[v3.5.0 发布说明](RELEASE_NOTES.md) · [演进路线图](docs/v3-roadmap.md) · [行为评估协议](docs/agent-evaluation.md) · [English README](README.en.md) · [MIT](LICENSE)
 
 ![AgentLock 信息图](assets/agentlock-infographic.svg)
 
@@ -117,6 +117,7 @@ alh init . --mode dual-core --profile minimal --stack node-ts --hosts codex --le
 
 | 命令 | 用途 |
 | :--- | :--- |
+| `alh ui [dir] [--port 4318] [--no-open]` | 启动零依赖本地 Web 控制台（`127.0.0.1` + 防 CSRF Token + 4 大可视化面板，对目标仓零污染） |
 | `alh adopt [dir] [--lean] [--hosts ...] [--fix]` | 存量项目零填表扫描、规范自举、自动挂 Git Hooks 与工具链体检 |
 | `alh init [dir] [--lean]` / `alh update [dir]` | 全新项目初始化 / 安全增量升级受控脚手架（不覆盖用户文档） |
 | `alh verify [dir] [--strict] [--run-checks]` | 文档结构、规范状态、活跃变更、规则零漂移与代码背压确定性校验 |
@@ -132,9 +133,9 @@ alh init . --mode dual-core --profile minimal --stack node-ts --hosts codex --le
 
 ---
 
-## 下一代演进 & 参与贡献
+## 零依赖本地 Web 控制台（`v3.5.0` 已上线）& 参与贡献
 
-计划在 **`v3.5.0`** 推出 **零依赖本地 Web 控制台（`alh ui`）**——基于 Node.js 原生 `node:http`（仅监听 `127.0.0.1` + 会话防 CSRF Token，零外部包、绝不污染用户业务仓），为新手提供向导式接入、文档预算红绿灯、可视化 Spec 变更验收看板与 Eval Token 柱状图。
+运行 **`alh ui [dir]`** 即可启动零第三方依赖、纯原生 `node:http` 驱动的本地桌面感 Web 控制台（严格绑定 `127.0.0.1` + 每次启动随机防 CSRF 会话 Token + Host/Origin 白名单 + 严格 CSP，**绝不向目标业务仓写入任何 UI 文件**），内置四大面板：**健康度与护栏仪表盘**、**向导式接入与体检**、**Spec 变更看板与 DAG 任务账本**、**消融评测实验室（原生 SVG 图表）**，每张核心卡片均附带「查看等效 CLI 命令」一键复制，无缝衔接 CI。
 
 完整路线图见 **[docs/v3-roadmap.md](docs/v3-roadmap.md)**；如果你计划贡献代码或使用本地 AI 智能体（Codex / Claude Code / Gemini CLI）迭代本项目，请先阅读根目录的 **[AGENTS.md](AGENTS.md)** 并执行 `npm run check`。
 

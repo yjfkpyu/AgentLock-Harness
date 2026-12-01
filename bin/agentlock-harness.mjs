@@ -13,6 +13,7 @@ import { runDoctor } from "../src/cli/commands/doctor.mjs";
 import { runVerify } from "../src/cli/commands/verify.mjs";
 import { runRalph } from "../src/cli/commands/ralph.mjs";
 import { runHooks } from "../src/cli/commands/hooks.mjs";
+import { runUi } from "../src/cli/commands/ui.mjs";
 import { runDocPassthrough, runCrossReview } from "../src/cli/commands/passthrough.mjs";
 import { c } from "../src/cli/colors.mjs";
 
@@ -44,6 +45,7 @@ const BOOLEAN_FLAGS = new Set([
   "noGitHooks",
   "noSyncSpec",
   "skipEnvCheck",
+  "noOpen",
   "json",
 ]);
 
@@ -125,6 +127,7 @@ ${c.bold(c.cyan(`AgentLock Harness v${PKG.version}`))} (${c.dim("agentlock-harne
 零依赖 6 宿主 Agentic & Harness Engineering 平台（集成文档治理、存量接入、路径级规则编译、DAG 任务账本、轻量变更流、可观测性与行为消融评测引擎）
 
 ${c.bold("核心命令:")}
+  ${c.cyan("ui [dir] [--port 4318] [--no-open]")}             零依赖本地 Web 控制台（127.0.0.1 + 防 CSRF Token）
   ${c.cyan("adopt [dir]")}                                    存量老项目零填表自动探测与无损接入
   ${c.cyan("init [dir]")} / ${c.cyan("update [dir]")}                      双轴初始化 / 安全增量升级
   ${c.cyan("rules <compile|check|list> [dir]")}               单源路径级规则编译器（6 宿主零漂移同步）
@@ -204,6 +207,11 @@ async function main() {
     }
     case "hooks": {
       const res = runHooks(flags.hooksAction, flags);
+      process.exit(res.ok ? 0 : 1);
+      break;
+    }
+    case "ui": {
+      const res = await runUi(flags);
       process.exit(res.ok ? 0 : 1);
       break;
     }

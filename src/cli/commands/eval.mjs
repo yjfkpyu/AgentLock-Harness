@@ -3,6 +3,7 @@ import { banner, ok, warn, fail, info, c } from "../colors.mjs";
 import { EVAL_CASES, EVAL_SUITES } from "../../core/eval-fixtures.mjs";
 import { materializeFixture, gradeFixture, runEvalSuite } from "../../core/eval-runner.mjs";
 import { formatTokenCount } from "../../core/eval-telemetry.mjs";
+import { PKG_VERSION } from "../../core/version.mjs";
 
 export async function runEval(action = "list", flags = {}) {
   const jsonMode = Boolean(flags.json);
@@ -20,7 +21,7 @@ export async function runEval(action = "list", flags = {}) {
         console.log(JSON.stringify({ ok: true, suites: EVAL_SUITES, cases: items }, null, 2));
         return { ok: true, cases: items };
       }
-      banner("AgentLock Harness v3.3.1 Eval — 可执行行为基准评测用例库", "映射自 docs/agent-evaluation.md (E01–E17)");
+      banner(`AgentLock Harness v${PKG_VERSION} Eval — 可执行行为基准评测用例库`, "映射自 docs/agent-evaluation.md (E01–E17)");
       for (const item of items) {
         ok(`${c.bold(item.id)} [${c.cyan(item.category)}] ${item.zhTitle}`);
         console.log(`      ${c.dim(item.description)}`);
@@ -91,7 +92,7 @@ export async function runEval(action = "list", flags = {}) {
 
       if (!jsonMode) {
         banner(
-          "AgentLock Harness v3.3.1 Eval — 自动化行为消融评测引擎",
+          `AgentLock Harness v${PKG_VERSION} Eval — 自动化行为消融评测引擎`,
           `驱动: ${agent}${flags.model ? ` (${flags.model})` : ""} | 用例: [${cases.join(", ")}] | 对照组: [${arms.join(", ")}] | 重复: ${repeats}`
         );
       }

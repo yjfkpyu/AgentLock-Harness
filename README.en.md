@@ -2,7 +2,7 @@
 
 > **Turn AI coding guardrails into a negative-cost safety net — a zero-dependency, 6-host Agentic & Harness Engineering CLI with a Dumbbell Zero-Tax architecture and built-in Token/Behavioral ablation benchmarks.**
 
-[Release Notes (v3.4.1)](RELEASE_NOTES.md) · [Roadmap](docs/v3-roadmap.md) · [Evaluation Protocol](docs/agent-evaluation.md) · [中文 README](README.md) · [MIT](LICENSE)
+[Release Notes (v3.5.0)](RELEASE_NOTES.md) · [Roadmap](docs/v3-roadmap.md) · [Evaluation Protocol](docs/agent-evaluation.md) · [中文 README](README.md) · [MIT](LICENSE)
 
 ![AgentLock Infographic](assets/agentlock-infographic.svg)
 
@@ -52,6 +52,9 @@ Measured via `alh eval run --suite frontier --agent codex --compare baseline,v1,
 npm run check                  # Run 160+ regression & bilingual parity checks
 npm link                       # Register `agentlock-harness` and `alh` globally
 
+# Launch the zero-dependency local Web Console (127.0.0.1 + anti-CSRF token)
+alh ui /path/to/repo
+
 # Existing repository (zero-tax brownfield adoption)
 alh adopt /path/to/repo --lean --hosts codex --locale en-US
 alh verify /path/to/repo --run-checks
@@ -61,9 +64,9 @@ mkdir my-app && cd my-app && git init
 alh init . --lean --locale en-US
 ```
 
-## Roadmap & Contributing
+## Zero-Dependency Local Web Console (`alh ui`) & Contributing
 
-Next milestone (**`v3.5.0`**) introduces **`alh ui`** — a zero-dependency local Web Console (`node:http` bound strictly to `127.0.0.1` with anti-CSRF session tokens and zero target-repo footprint) providing visual onboarding, doc budget health meters, a Spec change/acceptance board, and interactive Eval Token charts.
+**`v3.5.0`** ships **`alh ui`** — a zero-dependency local Web Console powered by Node.js native `node:http` (strictly bound to `127.0.0.1`, per-launch anti-CSRF session token, Host/Origin allowlist, strict CSP, and **zero target-repo footprint**). It provides 4 interactive views — **Health & Guardrails**, **Onboarding & Toolchain Doctor**, **Spec Change & DAG Board**, and **Eval Lab** with native SVG charts — plus collapsible "equivalent CLI" snippets on every card.
 
 See **[docs/v3-roadmap.md](docs/v3-roadmap.md)** for the full roadmap, and read **[AGENTS.md](AGENTS.md)** (then run `npm run check`) before contributing or iterating with a local AI coding agent.
 

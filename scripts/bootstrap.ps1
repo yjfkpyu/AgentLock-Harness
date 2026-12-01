@@ -1,7 +1,7 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 $RootDir = Split-Path -Parent $PSScriptRoot
 
-Write-Host "=== AgentLock Harness v2.0 Windows 一键引导 ===" -ForegroundColor Cyan
+Write-Host "=== AgentLock Harness Windows 一键引导 ===" -ForegroundColor Cyan
 
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host "[Error] 未检测到 Node.js (>=18)，可执行: winget install --id OpenJS.NodeJS.LTS -e --source winget" -ForegroundColor Red
