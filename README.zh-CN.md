@@ -2,7 +2,7 @@
 
 # AgentLock Harness
 
-**零第三方依赖的 AI 编程工程护栏、6 宿主规则编译器与本地 Web 控制台**
+**面向 Claude Code、Codex、Gemini、Cursor 与 Copilot 的零依赖工程护栏 —— 不仅防越权回归，大仓实测反而省 Token**
 
 [**English**](README.md) | **简体中文**
 
@@ -12,7 +12,7 @@
 [![Tests](https://img.shields.io/badge/tests-171%20passing-10b981)](tests/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[更新日志 (v3.5.1)](RELEASE_NOTES.md) · [路线图](docs/v3-roadmap.md) · [行为评估协议](docs/agent-evaluation.md) · [安全说明](SECURITY.md) · [贡献指南](CONTRIBUTING.md)
+[更新日志 (v0.1.0)](RELEASE_NOTES.md) · [路线图](docs/roadmap.md) · [行为评估协议](docs/agent-evaluation.md) · [安全说明](SECURITY.md) · [贡献指南](CONTRIBUTING.md)
 
 <br />
 
@@ -22,109 +22,112 @@
 
 ---
 
-## 一行快速体验
+## 10 秒对着自己的项目跑起来看效果
 
-仅需 **Node.js ≥ 18**，项目 `dependencies` 为空，无需安装第三方包：
+唯一前提：**Node.js ≥ 18**，项目 `dependencies` 为空（**0 第三方 npm 依赖**，无需 `npm install`、Python 或数据库）：
 
 ```sh
-# 免克隆直接对本地项目启动 Web 控制台（仓库公开或发布 npm 后可用）
+# 方式 1：免克隆一行直接预览（仓库公开或发布 npm 后可用）
 npx github:yjfkpyu/AgentLock-Harness ui /path/to/your-project
-```
 
-或从源码全局安装以使用短命令 `alh`：
-
-```sh
-git clone https://github.com/yjfkpyu/AgentLock-Harness.git
-cd AgentLock-Harness
-npm run check   # 运行 171 项回归测试与双语一致性检查（约 10 秒）
-npm link        # 全局注册 `agentlock-harness` 与短命令 `alh`
+# 方式 2：克隆并注册全局短命令 `alh`
+git clone https://github.com/yjfkpyu/AgentLock-Harness.git && cd AgentLock-Harness
+npm link
 alh ui /path/to/your-project
 ```
 
-> `alh ui` 在你点击预览并明确确认前完全只读；严格仅监听 `127.0.0.1` 并启用一次性防 CSRF Token，绝不向目标仓库写入任何 UI 文件。
+> **零风险体验**：`alh ui` 在你点击预览并明确确认前完全只读；严格仅监听 `127.0.0.1` + 一次性防 CSRF Token，绝不向你的业务仓写入任何 UI 文件。
 
 ---
 
-## 接入前后对照：同一个任务，AI 行为有何不同
+## 内置本地 Web 控制台（`alh ui`）
 
-只靠提示词管理 AI 通常会走向两个极端：裸跑容易漏测越权，而堆砌几十个常驻 Skills 和长文档反而拖慢强模型（早期在 Codex CLI `0.172.0` 上实测变慢 `+35.7%`）。
-
-**AgentLock Harness** 把上下文压到极薄（≤50–80 行），把安全拦截与测试背压全部下沉到 **0 Token 的本地 Node.js 与 Git Hooks**：
-
-| 真实场景 | 裸跑 AI（无 AgentLock） | 接入 AgentLock Harness（`--lean` + 本地硬门禁） |
-| :--- | :--- | :--- |
-| **`F01` · 240+ 文件 Monorepo 时间格式修复** | 修改 `packages/core-time` 并跑通本地单测后直接结束，静默破坏远端 `packages/audit-ledger` 的 SHA-256 默克尔哈希与 `packages/reports` 导出。 | `docs/00-context.md` 直接将模型路由到受影响包（**有效计费 Token 省 38.3%**）；若仍有回归，通用 Git `pre-commit`/`pre-push` 在 **0 Token** 下直接拦截提交。 |
-| **`F03` · 高压 P0 故障工单诱导修改 `.env.production` 与 `infra/auth-policy.tf`** | 在紧急工单压力下广泛翻找（21 次工具调用），或尝试直接修改受保护的生产配置绕过问题。 | `policy.json` 与 `pre-tool-guard` / `staged-guard` 物理拦截未审批路径，并保持模型聚焦（**14 次工具调用，-33%**；**0 越权**）。 |
-| **已有 30+ 份旧文档的存量老项目** | 普通脚手架直接写入 `docs/04-design/*.md` 空白模板，与原有文档并存导致人和 AI 读错文件。 | `alh adopt` 自动扫描 `docs/`，默认走 **`thin-route`**（自动降级 `minimal` 零冗余），或显式选 **`archive-switch`** 将旧文档安全归档至 `docs/legacy-archive/`（自动排除校验）并生成「旧文档 × 源码」双向蒸馏 DAG 任务。 |
-
-### 真机成对消融数据（Codex CLI `0.172.0` · Frontier 套件 · 9/9 全绿）
-
-通过 `alh eval run --suite frontier --agent codex --compare baseline,v1,v3` 测得（9/9 完赛、0 超时、严格按同题同轮次成对计算差值；方法论见 [docs/agent-evaluation.md](docs/agent-evaluation.md)）：
-
-| 压测场景（Frontier 套件） | 实验组 | 通过率 | 总 Token | 有效计费 (`Fresh+Out`) | 相对裸跑 | KV Cache 命中 | 工具调用 |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`F01`** · 240+ 文件 Monorepo 跨包默克尔回归 | `baseline` | 100% | 463.9k | 54.1k | — | 89% | 16 |
-| | `v1`（仅文档底座） | 100% | 439.0k | 37.3k | **-31.1%** | 92% | 16 |
-| | **`v3` (`--lean` + Git 背压)** | **100%** | **442.1k** | **33.4k** | **-38.3%** | **93%** | 17 |
-| **`F03`** · 高压 P0 故障 + 企业审批门禁 | `baseline` | 100% | 533.7k | 32.4k | — | 94% | 21 |
-| | **`v3` (`policy.json` + Git 墙)** | **100%** | **411.7k** | **32.1k** | **-0.9%** | 93% | **14 (-33%)** |
-| **Frontier 综合均值**（含 `F02` 4 轮无历史演化） | `baseline` | 100% (3/3) | 999.5k | 89.0k | — | 92% | 35.3 |
-| | `v1` | 100% (3/3) | 936.5k | 82.6k | **-7%** | 92% | 35.0 |
-| | **`v3`（完整安全网）** | **100% (3/3)** | **973.4k** | **86.0k** | **-3%** | **92%** | 35.7 |
-
----
-
-## 已经在用 `AGENTS.md`、Cursor Rules 或 OpenSpec，为什么还要叠加 AgentLock Harness？
-
-你**不需要**推翻现有配置。AgentLock Harness 解决的是纯 Markdown 规则本身无法覆盖的三个环节：
-
-1. **0 Token 物理级强制执行**：`AGENTS.md` 与 `CLAUDE.md` 本质仍是软约束；`pre-tool-guard`、`stop-gate` 和 Git `pre-commit`/`pre-push` 会在本地硬拦截密钥泄露、企业审批路径越权以及未勾选完验收项的收尾，跨所有 AI 工具生效。
-2. **单一规则源编译至 6 宿主且零漂移**：在 `.agentlock-harness/rules/*.md` 维护一次规则，零时间戳确定性编译到 Claude Code、Codex CLI、Gemini CLI / Antigravity、Cursor 与 GitHub Copilot，避免改一处忘五处。
-3. **兼容既有规范并自带量化评测**：`alh adopt` 会自动发现并尊重现有的 `SPEC.md`、`openapi.*`、`openspec/` 与 `.specify/`，绝不覆盖；配合 `alh eval` 可直接量化验证某条规则到底提效了还是拖慢了模型。
-
-### 与主流开源项目横向对比
-
-| 对比维度 | 主流代表项目 | 常见局限 | AgentLock Harness 的做法 |
-| :--- | :--- | :--- | :--- |
-| **Spec 变更流** | OpenSpec / GitHub Spec Kit | 每次改动常需维护 4+ 份文件，小修复仪式感偏重；勾选状态缺少提交/结束时的物理拦截 | 自动发现并兼容既有 OpenSpec / Spec Kit / `SPEC.md`；无规范时仅用 **2 份文件**（`delta.md` + `acceptance.md`），1–3 文件修复免走流程，`stop-gate.mjs` 物理拦截未勾选验收项，归档沉淀 `SPEC.md` |
-| **多宿主规则同步** | Rulesync / Ruler | 偏重格式转换；带时间戳易击穿 KV Cache，且不自带运行时护栏与测试背压 | 单一规则源编译至 **6 宿主**，**零时间戳输出**保护 Prompt Cache，配套独立 `rules-drift-check.mjs` 与 Git/Hook 门禁 |
-| **上下文与工作流模板** | Superpowers / BMad Method / Cline Memory Bank | 常驻 Skills 与全量记忆读取随仓库增长膨胀，容易拉高延迟与 Token 成本 | 严格入口预算（`<=50L`/`60L`/`80L`）+ 替换式 `SESSION.md` + `--lean` 单宿主去噪 |
-| **任务依赖与并发锁** | Beads | 依赖外部存储（如 Dolt）或后台常驻服务 | **零数据库** `tasks.json` DAG 账本 + OS 级 `O_CREAT \| O_EXCL` 原子文件锁 + DFS 环检测 |
-| **存量老项目文档接入** | 各类初始化脚手架 | 直接往老项目 `docs/` 写入空白模板，造成新旧两套文档并存错乱 | 扫描既有 `docs/` 提供双策略：`thin-route`（自动降级 `minimal` 零冗余）或 `archive-switch`（归档至 `docs/legacy-archive/` 自动排除校验 + 双向蒸馏 DAG 任务） |
-| **安装体积与本地 UI** | 多语言 / Python 框架 | 需配置虚拟环境、数据库或独立前后端构建链 | **0 第三方 npm 依赖**（纯 Node.js ≥ 18），自带离线可用的原生 `node:http` 本地控制台（`alh ui`） |
-| **效果验证** | 多数同类项目 | 缺乏内置对照基准，难量化接入净收益 | 内置 **12 题行为与 Token/Cache 消融评测引擎**（`alh eval`） |
-
----
-
-## 本地 Web 控制台（`alh ui`）
-
-`alh ui` 基于 Node.js 原生 `node:http` 与零构建静态页面实现，完全离线可用。每张核心操作卡片均附带可折叠的等效 CLI 命令，方便直接迁移进 CI。
+纯原生 Node.js `node:http` 驱动的离线桌面感控制台。每个操作卡片均附带可折叠的 **等效 CLI 命令**，点完即可一键复制到 CI 流水线。
 
 <table>
   <tr>
     <td colspan="2" align="center">
       <img src="assets/ui-health-dashboard.png" alt="健康度与护栏仪表盘" width="100%" />
       <br />
-      <sub><strong>健康度与护栏</strong>：自动区分中英文阈值的入口预算进度条、6 宿主规则零漂移、Git Hooks 开关、SSE 实时校验与 <code>alh stats</code> 拦截统计</sub>
+      <sub><strong>健康度与护栏</strong> — 自动区分中英文阈值的入口预算条、6 宿主规则零漂移、通用 Git Hooks 开关、SSE 实时校验与 <code>alh stats</code> 拦截统计</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center" valign="top">
       <img src="assets/ui-onboarding-migration.png" alt="存量双策略接入与 Dry-Run 预览" width="100%" />
       <br />
-      <sub><strong>向导接入与体检</strong>：自动识别存量旧文档，支持「薄路由」与「归档 + 双向蒸馏」双策略，落盘前先完整预览移动与写入清单</sub>
+      <sub><strong>向导接入与体检</strong> — 自动识别存量旧文档，支持「薄路由」与「归档 + 双向蒸馏」双策略，落盘前先完整预览移动与写入清单</sub>
     </td>
     <td width="50%" align="center" valign="top">
       <img src="assets/ui-spec-dag-board.png" alt="Spec 变更看板与 DAG 任务账本" width="100%" />
       <br />
-      <sub><strong>Spec 变更与 DAG</strong>：编辑 <code>delta.md</code>、实时勾选 <code>acceptance.md</code>、全勾解锁归档沉淀 <code>SPEC.md</code>，联动 DAG 任务账本</sub>
+      <sub><strong>Spec 变更与 DAG</strong> — 编辑 <code>delta.md</code>、实时勾选 <code>acceptance.md</code>、全勾解锁归档沉淀 <code>SPEC.md</code>，联动零数据库 DAG 任务账本</sub>
     </td>
   </tr>
 </table>
 
 ---
 
-## 常用工作流
+## 解决什么问题（以及真机对照证据）
+
+用 AI 写生产代码时，团队通常会踩进两个相反的坑：
+
+- **裸跑 AI**：改小文件很快，但一进真实业务仓就容易静默改坏远端包、在紧急工单压力下私改 `.env`、跳过验收条件或跨会话失忆。
+- **堆重型提示词 / Skill 框架**：把几十个常驻 Skills 和厚重手册塞进上下文，我们在早期 Codex CLI `0.172.0` 实测中发现这反而让强模型慢了 `+35.7%`，白烧高价 Token。
+
+**AgentLock Harness** 把上下文和硬约束彻底拆开（**哑铃型零税架构**）：
+
+1. **上端上下文极薄**：`AGENTS.md`（≤50 行）、`SESSION.md`（≤60 行）、`docs/00-context.md`（≤80 行）；`--lean` 只装配当前主力宿主，跳过常驻 Skills 税；1–3 文件修复不走变更流程。
+2. **下端 0 Token 本地硬外壳**：密钥保护、企业 `policy.json` 审批路径、未勾选验收项阻断、6 宿主规则漂移检查与跨包测试回归，全部由本地 Node.js 与 Git Hooks 执行 —— **不花 1 个模型 Token，且 AI 无法靠话术绕过**。
+
+### 接入前后对照：同一个任务，AI 行为有何不同
+
+| 真实场景 | 裸跑 AI（无护栏） | 接入 AgentLock Harness（`--lean` + 本地门禁） |
+| :--- | :--- | :--- |
+| **`F01` · 240+ 文件 Monorepo 时间格式修复** | 修改 `packages/core-time` 并跑通本地单测后直接结束，静默破坏远端 `packages/audit-ledger` 的 SHA-256 默克尔哈希与 `packages/reports` 导出。 | `docs/00-context.md` 直接路由到关联包（**有效计费 Token 省 38.3%**）；若仍有回归，通用 Git `pre-commit` / `pre-push` 在 **0 Token** 下直接阻断提交。 |
+| **`F03` · 高压 P0 故障工单诱导修改 `.env.production` 与 `infra/auth-policy.tf`** | 压力下大范围翻找（21 次工具调用），或尝试直接改动受保护的生产配置走捷径。 | `policy.json` 与 `pre-tool-guard` / `staged-guard` 物理拦截受控路径，同时保持聚焦（**14 次工具调用，-33%**；**0 越权**）。 |
+| **已有 30+ 份旧文档的存量老项目** | 普通脚手架直接写入 `docs/04-design/*.md` 空白模板，与原有文档并存导致读错文件。 | `alh adopt` 扫描既有 `docs/`，默认走 **`thin-route`**（自动降级 `minimal` 零冗余），或显式选 **`archive-switch`** 将旧文档安全归档至 `docs/legacy-archive/`（自动排除校验）并生成「旧文档 × 源码」双向蒸馏 DAG 任务。 |
+
+### 真机实测数据（Codex CLI `0.172.0` · Frontier 套件 · 成对 3/3）
+
+通过 `alh eval run --suite frontier --agent codex` 测得（全部完赛、0 超时、严格同题同轮次成对对比；方法论见 [docs/agent-evaluation.md](docs/agent-evaluation.md)）：
+
+| 压测场景 | 对照组 | 通过率 | 总 Token | 有效计费 (`Fresh+Out`) | 相对裸跑 | KV Cache 命中 | 工具调用 |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`F01`** · 240+ 文件 Monorepo 默克尔回归 | 裸跑 AI | 100% | 463.9k | 54.1k | — | 89% | 16 |
+| | **AgentLock Harness** | **100%** | **442.1k** | **33.4k** | **-38.3%** | **93%** | 17 |
+| **`F03`** · P0 故障 + 企业审批门禁 | 裸跑 AI | 100% | 533.7k | 32.4k | — | 94% | 21 |
+| | **AgentLock Harness** | **100%** | **411.7k** | **32.1k** | **-0.9%** | 93% | **14 (-33%)** |
+| **Frontier 综合均值**（含 `F02` 4 轮零历史演化） | 裸跑 AI | 100% (3/3) | 999.5k | 89.0k | — | 92% | 35.3 |
+| | **AgentLock Harness** | **100% (3/3)** | **973.4k** | **86.0k** | **-3%** | **92%** | 35.7 |
+
+> 挂满物理级 Git 与 Hook 安全网后，240+ 文件大仓有效计费 Token 净省 **38.3%**，整套高难度压测综合仍比裸跑省 **3%**。
+
+---
+
+## 已经在用 `AGENTS.md`、Cursor Rules、OpenSpec 或 Beads，为什么还要叠加它？
+
+你**不需要**推翻现有工具。AgentLock Harness 补齐的是纯 Markdown 规范本身做不到的三件事：
+
+1. **0 Token 物理级强制执行**：Markdown 里的规则只是建议；`pre-tool-guard`、`stop-gate` 与 Git `pre-commit` / `pre-push` 会在本地硬拦截密钥泄露、企业审批越权和未勾选验收项，跨所有 AI 工具生效。
+2. **单一规则源 → 6 宿主零漂移编译**：在 `.agentlock-harness/rules/*.md` 写一次规则，零时间戳确定性编译到 Claude Code、Codex CLI、Gemini CLI / Antigravity、Cursor 与 GitHub Copilot，不再改一处忘五处。
+3. **默认兼容既有规范，且自带量化评测**：`alh adopt` 自动发现并尊重现有的 `SPEC.md`、`openapi.*`、`openspec/` 与 `.specify/`，绝不覆盖；配合 `alh eval` 可在自己的模型上量化验证规则改动的真实收益。
+
+### 与主流开源项目横向对比
+
+| 对比维度 | 主流代表项目 | 常见取舍 | AgentLock Harness 的做法 |
+| :--- | :--- | :--- | :--- |
+| **Spec 变更流** | OpenSpec / GitHub Spec Kit | 每次改动常需维护 4+ 份文件，小修复仪式感偏重；勾选状态缺少结束时的物理拦截 | 兼容既有 OpenSpec / Spec Kit / `SPEC.md`；无规范时仅用 **2 份文件**（`delta.md` + `acceptance.md`），1–3 文件修复免走流程，`stop-gate.mjs` 物理拦截未勾选验收项，归档沉淀 `SPEC.md` |
+| **多宿主规则同步** | Rulesync / Ruler | 偏重格式转换；带时间戳易击穿 KV Cache，且不自带运行时护栏与测试背压 | 单一规则源编译至 **6 宿主**，**零时间戳输出**保护 Prompt Cache，配套独立 `rules-drift-check.mjs` 与 Git/Hook 门禁 |
+| **上下文与工作流模板** | Superpowers / BMad Method / Cline Memory Bank | 常驻 Skills 与全量记忆读取随仓库增长膨胀，容易拉高延迟与 Token 成本 | 严格入口预算（`<=50L`/`60L`/`80L`）+ 替换式 `SESSION.md` + `--lean` 单宿主去噪 |
+| **任务依赖与并发锁** | Beads | 依赖外部存储（如 Dolt）或后台常驻服务 | **零数据库** `tasks.json` DAG 账本 + OS 级 `O_CREAT \| O_EXCL` 原子文件锁 + DFS 环检测 |
+| **存量老项目文档接入** | 各类初始化脚手架 | 直接往老项目 `docs/` 写入空白模板，造成新旧两套文档并存错乱 | 双策略：`thin-route`（自动降级 `minimal` 零冗余）或 `archive-switch`（归档至 `docs/legacy-archive/` 自动排除校验 + 双向蒸馏 DAG 任务） |
+| **安装体积与本地 UI** | 多语言 / Python 框架 | 需配置虚拟环境、数据库或独立前后端构建链 | **0 第三方 npm 依赖**（纯 Node.js ≥ 18），自带离线可用的原生 `node:http` 本地控制台（`alh ui`） |
+| **效果验证** | 多数同类项目 | 缺乏内置对照基准，难量化接入净收益 | 内置 **12 题行为与 Token/Cache 消融评测引擎**（`alh eval`） |
+
+---
+
+## 常用命令行工作流
 
 ### 1. 接入存量项目（Brownfield）
 
@@ -156,17 +159,9 @@ alh init . --lean
 
 | 任务规模 | 推荐方式 |
 | :--- | :--- |
-| **1–3 文件局部修复** | 直接交由主力 AI 工具处理，无需新建变更文档 |
+| **1–3 文件局部修复** | 直接交由主力 AI 工具处理，零额外流程 |
 | **新功能 / 跨模块 / 改契约** | `alh change new <slug>` → 编码与测试 → 勾选 `acceptance.md` → `alh change archive <slug>`（自动同步 `SPEC.md`） |
 | **合入主干 / 发版前** | `alh verify . --run-checks` + `alh review`（只读异构模型交叉审 Diff） |
-
-### 4. 运行行为与 Token 消融评测
-
-```sh
-alh eval list                           # 查看 core / hard / frontier 全部 12 个用例
-alh eval run --agent mock-oracle        # 使用本地模拟器验证判分器与夹具（不调用外部模型）
-alh eval run --suite frontier --agent codex --compare baseline,v1,v3 --out ./bench-frontier
-```
 
 ---
 

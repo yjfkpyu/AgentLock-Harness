@@ -25,5 +25,5 @@ npm pack --dry-run     # Verifies published npm package contents
 ## Pull Request Checklist
 
 - Add automated regression tests under `tests/` for any new CLI command, core module, hook, or UI endpoint.
-- Keep `README.md`, `README.zh-CN.md`, `RELEASE_NOTES.md`, and `docs/v3-roadmap.md` synced when user-facing CLI/UI behavior changes.
+- Keep `README.md`, `README.zh-CN.md`, `RELEASE_NOTES.md`, and `docs/roadmap.md` synced when user-facing CLI/UI behavior changes.
 - Run `npm run check` from the repository root and paste the output in your PR description.
