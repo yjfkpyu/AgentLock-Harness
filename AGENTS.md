@@ -14,4 +14,4 @@ Project-local examples under `templates/` and `harness-templates/` are template 
 - Strip `NODE_TEST_CONTEXT` before spawning nested test commands, close stdin (`stdio: ["ignore", ...]`) on headless agent CLIs, and set sufficient `maxBuffer` (`16–64 MB`).
 - Distinguish accepted requirements, implementation, and verification. `mock-oracle` tests graders, not real LLM accuracy.
 - Run `npm run check` from the repository root before claiming completion. Model behavior requires the separate [evaluation protocol](docs/agent-evaluation.md).
-- Sync user-facing docs (`README.md`, `README.en.md`, `RELEASE_NOTES.md`, `docs/v3-roadmap.md`) with CLI changes. Commit, push, and publish only within explicit authorization.
+- Sync user-facing docs (`README.md`, `README.zh-CN.md`, `RELEASE_NOTES.md`, `docs/v3-roadmap.md`) with CLI changes. Commit, push, and publish only within explicit authorization.
