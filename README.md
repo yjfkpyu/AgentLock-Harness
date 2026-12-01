@@ -27,7 +27,7 @@
 Requires **Node.js ≥ 18** only (`package.json` has **0 third-party dependencies** — no `npm install`, no Python, no database):
 
 ```sh
-# Option 1: One-line preview (once public / published)
+# Option 1: One-line preview (no clone required)
 npx github:yjfkpyu/AgentLock-Harness ui /path/to/your-project
 
 # Option 2: Clone & link the short `alh` command globally

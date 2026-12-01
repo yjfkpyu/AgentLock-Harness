@@ -27,7 +27,7 @@
 唯一前提：**Node.js ≥ 18**，项目 `dependencies` 为空（**0 第三方 npm 依赖**，无需 `npm install`、Python 或数据库）：
 
 ```sh
-# 方式 1：免克隆一行直接预览（仓库公开或发布 npm 后可用）
+# 方式 1：免克隆一行直接预览
 npx github:yjfkpyu/AgentLock-Harness ui /path/to/your-project
 
 # 方式 2：克隆并注册全局短命令 `alh`
