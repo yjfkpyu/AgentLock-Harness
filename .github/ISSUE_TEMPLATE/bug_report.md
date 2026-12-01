@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a problem in the template, docs, validation script, or links
+about: Report a bug in the CLI, local Web Console (alh ui), hooks, rules compiler, eval engine, or templates
 title: "bug: "
 labels: bug
 assignees: ""
@@ -8,22 +8,19 @@ assignees: ""
 
 ## What happened?
 
-Describe the problem clearly.
-
-## Where?
-
-- Template: `zh-CN` / `en-US` / repository root
-- File or section:
-
-## Expected behavior
-
-What should happen instead?
-
-## Reproduction
-
-Steps, command output, or screenshots if relevant.
+Describe the bug clearly.
 
 ## Environment
 
-- OS:
-- Node version, if using `validate-docs.mjs`:
+- AgentLock Harness version (`alh --version`):
+- Node.js version (`node -v`):
+- OS (`macOS` / `Linux` / `Windows`):
+- Component: `CLI` / `alh ui` / `adopt` / `hooks` / `rules` / `eval` / `templates`
+
+## Expected behavior
+
+What should have happened instead?
+
+## Reproduction
+
+Exact command, repository structure, terminal output, or screenshots.

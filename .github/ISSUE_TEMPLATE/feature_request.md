@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest a new template capability, profile, validation rule, or example
+about: Suggest a new CLI capability, Web UI panel enhancement, host adapter, guardrail, or benchmark case
 title: "feat: "
 labels: enhancement
 assignees: ""
@@ -8,16 +8,12 @@ assignees: ""
 
 ## Problem
 
-What problem would this solve for AI-assisted development?
+What concrete AI-assisted engineering friction or safety gap does this solve?
 
 ## Proposed solution
 
-Describe the change you want.
+Describe the desired CLI/UI design while keeping zero third-party runtime dependencies and Dumbbell Zero-Tax principles.
 
 ## Alternatives considered
 
-What else could solve it?
-
-## Target users
-
-Who benefits from this change?
+What workarounds or alternative designs did you consider?

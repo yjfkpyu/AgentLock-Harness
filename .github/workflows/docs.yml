@@ -1,7 +1,8 @@
-name: Documentation tools
+name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -17,11 +18,14 @@ jobs:
         node: [18, 22, 24]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-          package-manager-cache: false
-      - run: npm run check
+      - name: Run bilingual parity, link validation & full regression suite
+        run: npm run check
+      - name: Verify npm package tarball contents
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        run: npm pack --dry-run

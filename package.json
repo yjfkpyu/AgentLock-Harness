@@ -1,7 +1,16 @@
 {
   "name": "agentlock-harness",
   "version": "3.5.1",
-  "description": "AgentLock Harness v3.5 — Zero-dependency, self-enforcing Agentic & Harness Engineering CLI + local Web Console (alh ui) with dumbbell zero-tax context, auto Spec crystallization, silent L4/Git guardrails, and multi-CLI Token/Cache ablation eval",
+  "description": "AgentLock Harness v3.5 — Zero-dependency, self-enforcing Agentic & Harness Engineering CLI + local Web Console (alh ui) with dumbbell zero-tax context, dual legacy-doc migration, auto Spec crystallization, silent L4/Git guardrails, and multi-CLI Token/Cache ablation eval",
+  "author": "eric liu <3173012@qq.com>",
+  "homepage": "https://github.com/yjfkpyu/AgentLock-Harness#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yjfkpyu/AgentLock-Harness.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yjfkpyu/AgentLock-Harness/issues"
+  },
   "type": "module",
   "bin": {
     "agentlock-harness": "./bin/agentlock-harness.mjs",
