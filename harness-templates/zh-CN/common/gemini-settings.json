@@ -1,0 +1,42 @@
+{
+  "context": {
+    "fileName": ["AGENTS.md", "GEMINI.md"]
+  },
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "run_shell_command|write_file|replace|edit_file|Bash|Edit|Write",
+        "hooks": [
+          {
+            "name": "agentlock-pre-tool-guard",
+            "type": "command",
+            "command": "node .agentlock-harness/hooks/pre-tool-guard.mjs"
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "matcher": "write_file|replace|edit_file|Edit|Write",
+        "hooks": [
+          {
+            "name": "agentlock-post-edit-check",
+            "type": "command",
+            "command": "node .agentlock-harness/hooks/post-edit-check.mjs"
+          }
+        ]
+      }
+    ],
+    "AfterAgent": [
+      {
+        "hooks": [
+          {
+            "name": "agentlock-stop-gate",
+            "type": "command",
+            "command": "node .agentlock-harness/hooks/stop-gate.mjs"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+services:
+  agentlock-harness-sandbox:
+    build:
+      context: .
+      dockerfile: Dockerfile.sandbox
+    working_dir: /workspace
+    volumes:
+      # Mount project workspace ONLY; never mount host ~/.ssh, ~/.aws, or personal credentials
+      - ../../:/workspace:rw
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 4G
+    security_opt:
+      - no-new-privileges:true
+    stdin_open: true
+    tty: true

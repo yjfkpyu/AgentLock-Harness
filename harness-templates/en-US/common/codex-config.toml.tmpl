@@ -1,0 +1,11 @@
+# AgentLock Harness v2.1 — OpenAI Codex CLI Project Configuration
+# Codex natively reads AGENTS.md and .agents/skills/*/SKILL.md while enforcing OS-level sandboxing.
+# Keep project-level overrides minimal and auditable.
+
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+project_doc_fallback_filenames = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"]
+
+[sandbox_workspace_write]
+# Restrict external network egress inside workspace-write sandbox by default.
+network_access = false

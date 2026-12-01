@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "3.4",
+  "projectName": "{{PROJECT_NAME}}",
+  "locale": "{{LOCALE}}",
+  "mode": "{{MODE_ID}}",
+  "profile": "{{PROFILE_ID}}",
+  "hosts": {{HOSTS_JSON}},
+  "includeSkills": {{INCLUDE_SKILLS_JSON}},
+  "techStack": "{{TECH_STACK}}",
+  "stackMarkers": {{MARKER_FILES_JSON}},
+  "agents": {
+    "primary": "{{PRIMARY_AGENT}}",
+    "reviewer": "{{REVIEWER_AGENT}}"
+  },
+  "agentFlags": {{AGENT_FLAGS_JSON}},
+  "commands": {
+    "build": "{{BUILD_CMD}}",
+    "lint": "{{LINT_CMD}}",
+    "typecheck": "{{TYPECHECK_CMD}}",
+    "test": "{{TEST_CMD}}"
+  },
+  "guardrails": {
+    "enforceDocValidationOnStop": true,
+    "enforceActiveChangeAcceptance": true,
+    "requireSpecForLargeCommits": false,
+    "skipCodeBackpressureOnDocsOnly": true,
+    "protectedPaths": [
+      ".env",
+      ".env.production",
+      ".git/",
+      "secrets/"
+    ],
+    "blockedCommandPatterns": [
+      "rm -rf /",
+      "git push --force",
+      "git push -f",
+      "--no-verify"
+    ]
+  },
+  "ralph": {
+    "maxIterations": 10,
+    "maxConsecutiveFailures": 3,
+    "maxConsecutiveStalls": 2
+  }
+}

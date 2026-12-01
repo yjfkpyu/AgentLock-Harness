@@ -1,0 +1,24 @@
+#!/usr/bin/env sh
+# AgentLock Harness v2.2 Universal Pre-Commit Fallback Gate
+# Enforces deterministic guardrails across ALL AI coding agents and human commits.
+set -e
+
+if [ "${AGENTLOCK_HARNESS_SKIP_GIT_HOOKS:-0}" = "1" ]; then
+  exit 0
+fi
+
+if [ -f ".agentlock-harness/hooks/staged-guard.mjs" ]; then
+  node .agentlock-harness/hooks/staged-guard.mjs
+fi
+
+if [ -f ".agentlock-harness/hooks/post-edit-check.mjs" ]; then
+  node .agentlock-harness/hooks/post-edit-check.mjs
+fi
+
+if [ -f ".agentlock-harness/hooks/rules-drift-check.mjs" ]; then
+  node .agentlock-harness/hooks/rules-drift-check.mjs
+fi
+
+if [ -f "scripts/validate-docs.mjs" ]; then
+  node scripts/validate-docs.mjs . --mode project
+fi

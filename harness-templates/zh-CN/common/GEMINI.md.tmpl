@@ -1,0 +1,7 @@
+# GEMINI.md
+
+Gemini CLI / Antigravity 薄入口，稳定规则以 `AGENTS.md` 为唯一事实源。
+
+- **快路径零税原则**：明确局部修复直接查活跃源码与定向测试；**不要**手动读取 `agentlock-harness.json` 或 `.agentlock-harness/hooks/`。
+- **复杂/多模块按需路由**：跨模块或存在隐性约束时，优先查 `docs/00-context.md`、`.agentlock-harness/rules/INDEX.md` 或 `node scripts/doc-find.mjs`。
+- **静默护栏**：`.gemini/settings.json` 已在后台桥接 `BeforeTool` / `AfterTool` / `AfterAgent` 护栏（模式：`{{MODE_ID}}`，技术栈：`{{TECH_STACK}}`）。

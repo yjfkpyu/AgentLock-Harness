@@ -1,0 +1,18 @@
+{
+  "description": "Enterprise internal MCP gateway template: keep frequent local dev tools on native CLI; route remote OAuth services through MCP with deferred tool search enabled.",
+  "deferredToolSearch": true,
+  "servers": {
+    "internal-issue-tracker": {
+      "transport": "streamable-http",
+      "url": "https://mcp-gateway.internal.example.com/issues",
+      "auth": "oauth2-readonly-default",
+      "allowedScopes": ["issues:read", "issues:comment"]
+    },
+    "observability-logs": {
+      "transport": "streamable-http",
+      "url": "https://mcp-gateway.internal.example.com/logs",
+      "auth": "oauth2-readonly",
+      "allowedScopes": ["logs:query"]
+    }
+  }
+}

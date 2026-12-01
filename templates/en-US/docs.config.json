@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "mode": "template",
+  "documentRoots": [
+    "README.md",
+    "AGENTS.md",
+    "SESSION.md",
+    "DOCS_MAINTENANCE.md",
+    "NEW_PROJECT_CHECKLIST.md",
+    "MIGRATION.md",
+    "docs",
+    "profiles",
+    "scripts/README.md"
+  ],
+  "requiredFiles": [
+    "AGENTS.md",
+    "SESSION.md",
+    "docs/00-context.md"
+  ],
+  "exclude": [
+    ".git",
+    "node_modules",
+    ".cache",
+    "vendor",
+    "build",
+    "dist",
+    ".worktrees",
+    "tmp",
+    "99-source-archive"
+  ],
+  "entryBudgets": {
+    "AGENTS.md": {
+      "characters": 3600,
+      "lines": 50
+    },
+    "SESSION.md": {
+      "characters": 4000,
+      "lines": 60
+    },
+    "docs/00-context.md": {
+      "characters": 4400,
+      "lines": 80
+    }
+  },
+  "locale": "en-US"
+}

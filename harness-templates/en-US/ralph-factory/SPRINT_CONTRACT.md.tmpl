@@ -1,0 +1,25 @@
+---
+status: Draft
+owner: project-owner
+---
+
+# {{PROJECT_NAME}} — Sprint Acceptance Contract (Generator <-> Evaluator)
+
+> Lock observable black-box acceptance criteria before starting an unattended Ralph loop. Check off every `[x]` item once verified so the scheduler exits cleanly.
+
+## Sprint Scope
+
+- Linked Task Source (Issue / OpenSpec / Plan URL): TBD
+- Explicit Non-Goals: TBD
+
+## Independent Black-Box Acceptance Checklist
+
+- [ ] **E2E-01**: Core primary flow verified end-to-end through the active public entrypoint
+- [ ] **E2E-02**: Critical edge & error paths handled per contract
+- [ ] **E2E-03**: `node scripts/validate-docs.mjs . --mode project` and all code backpressure tests pass
+
+## Veto Clauses
+
+1. Internal helper tests pass while public entrypoint or consumer remains unwired;
+2. Deleted assertions, `.skip` bypasses, or undeclared mock substitutions;
+3. Non-zero exit from documentation validation or code test backpressure.

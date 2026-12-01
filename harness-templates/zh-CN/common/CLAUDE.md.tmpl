@@ -1,0 +1,7 @@
+# CLAUDE.md
+
+宿主薄入口，稳定规则以 `@AGENTS.md` 为唯一事实源。
+
+- **快路径零税原则**：目标明确且仅涉及 1–3 个局部文件时，直接定位活跃源码、修复并跑定向测试；**不要**在常规编码时手动读取 `agentlock-harness.json`、`.agentlock-harness/hooks/` 或全量文档目录。
+- **复杂/多模块按需路由**：遇到跨模块、陌生仓库或隐性契约时，先查 `@docs/00-context.md`、`.agentlock-harness/rules/INDEX.md` 或运行 `node scripts/doc-find.mjs`。
+- **静默护栏**：`.claude/settings.json` 已自动挂载 `PreToolUse` / `PostToolUse` / `Stop` 脚本，仅在违规时拦截发声（模式：`{{MODE_ID}}`，技术栈：`{{TECH_STACK}}`）。

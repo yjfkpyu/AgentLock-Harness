@@ -1,0 +1,7 @@
+# CLAUDE.md
+
+Thin host entrypoint for Claude Code. Root `@AGENTS.md` is the single source of truth.
+
+- **Fast-Path Zero-Tax Rule**: For clear, localized tasks (1–3 known files), inspect active code, apply the minimal fix, and run targeted tests directly. Do **not** manually read `agentlock-harness.json`, `.agentlock-harness/hooks/`, or full docs catalogs during routine edits.
+- **On-Demand Complex Routing**: In large, multi-module, or unfamiliar repos, consult `@docs/00-context.md`, `.agentlock-harness/rules/INDEX.md`, or `node scripts/doc-find.mjs` first.
+- **Silent Guardrails**: `.claude/settings.json` wires `PreToolUse`, `PostToolUse`, and `Stop` hooks automatically in the background (Mode: `{{MODE_ID}}`, Stack: `{{TECH_STACK}}`).

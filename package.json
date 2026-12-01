@@ -1,0 +1,56 @@
+{
+  "name": "agentlock-harness",
+  "version": "3.4.1",
+  "description": "AgentLock Harness v3.4 \u2014 Zero-dependency, self-enforcing Agentic & Harness Engineering CLI (dumbbell zero-tax context + auto Spec discovery/crystallization + silent L4/Git enforcement + multi-CLI Token/Cache telemetry)",
+  "type": "module",
+  "bin": {
+    "agentlock-harness": "./bin/agentlock-harness.mjs",
+    "alh": "./bin/agentlock-harness.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "templates/",
+    "harness-templates/",
+    "scripts/bootstrap.sh",
+    "scripts/bootstrap.ps1",
+    "README.md",
+    "README.en.md",
+    "RELEASE_NOTES.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "validate": "node scripts/check-templates.mjs",
+    "test:v1": "node --test tests/docs-tools.test.mjs tests/intake-tools.test.mjs",
+    "test:v2": "node --test tests/v2-scaffold.test.mjs tests/v22-adopt-rules.test.mjs tests/v23-task-change-stats.test.mjs",
+    "test:v3": "node --test tests/v30-eval-suite.test.mjs tests/v31-hard-eval.test.mjs tests/v32-frontier-eval.test.mjs tests/v33-eval-telemetry.test.mjs tests/v34-smart-enforcement.test.mjs",
+    "test": "node --test tests/docs-tools.test.mjs tests/intake-tools.test.mjs tests/v2-scaffold.test.mjs tests/v22-adopt-rules.test.mjs tests/v23-task-change-stats.test.mjs tests/v30-eval-suite.test.mjs tests/v31-hard-eval.test.mjs tests/v32-frontier-eval.test.mjs tests/v33-eval-telemetry.test.mjs tests/v34-smart-enforcement.test.mjs",
+    "check": "npm run validate && npm test",
+    "doctor": "node ./bin/agentlock-harness.mjs doctor",
+    "init": "node ./bin/agentlock-harness.mjs init",
+    "adopt": "node ./bin/agentlock-harness.mjs adopt",
+    "eval": "node ./bin/agentlock-harness.mjs eval"
+  },
+  "keywords": [
+    "agentlock-harness",
+    "agentic-engineering",
+    "harness-engineering",
+    "ai-coding-scaffold",
+    "spec-driven-development",
+    "path-scoped-rules",
+    "dag-task-ledger",
+    "agent-benchmark",
+    "ablation-eval",
+    "claude-code",
+    "codex",
+    "antigravity",
+    "gemini-cli",
+    "cursor",
+    "copilot",
+    "ralph-loop"
+  ],
+  "license": "MIT"
+}

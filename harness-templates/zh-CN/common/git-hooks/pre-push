@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+# AgentLock Harness v2.1 Universal Pre-Push Backpressure Gate
+set -e
+
+if [ "${AGENTLOCK_HARNESS_SKIP_GIT_HOOKS:-0}" = "1" ]; then
+  exit 0
+fi
+
+if [ -f ".agentlock-harness/hooks/stop-gate.mjs" ]; then
+  node .agentlock-harness/hooks/stop-gate.mjs
+fi

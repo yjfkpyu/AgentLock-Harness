@@ -1,0 +1,3 @@
+# Local runtime artifacts managed by AgentLock Harness (do not commit)
+audit-logs/
+.tasks.lock

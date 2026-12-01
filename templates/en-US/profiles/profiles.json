@@ -1,0 +1,31 @@
+{
+  "minimal": [],
+  "cli-tool": [
+    "docs/04-design/external-api-spec.md",
+    "docs/06-dev-guide/testing-strategy.md"
+  ],
+  "web-saas": [
+    "docs/04-design/external-api-spec.md",
+    "docs/04-design/data-model.md",
+    "docs/04-design/safety-governance.md",
+    "docs/06-dev-guide/testing-strategy.md"
+  ],
+  "library-sdk": [
+    "docs/04-design/external-api-spec.md",
+    "docs/06-dev-guide/testing-strategy.md"
+  ],
+  "agent-platform": [
+    "docs/04-design/agent-specs.md",
+    "docs/04-design/safety-governance.md",
+    "docs/06-dev-guide/testing-strategy.md"
+  ],
+  "software-automation": [
+    "docs/04-design/sample-scenarios-architecture-refinement.md",
+    "docs/04-design/safety-governance.md",
+    "docs/06-dev-guide/testing-strategy.md"
+  ],
+  "multi-agent": [
+    "docs/08-process/multi-agent-orchestration.md",
+    "docs/06-dev-guide/testing-strategy.md"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "version": "2.0",
+  "mode": "strict",
+  "approvalGates": {
+    "requireHumanApprovalPaths": [
+      "infra/**",
+      "migrations/**",
+      ".github/workflows/**",
+      ".agentlock-harness/governance/**"
+    ],
+    "requireCrossModelReviewBeforeMerge": true
+  },
+  "costGuardrails": {
+    "maxTokensPerTask": 500000,
+    "maxIterationsPerRun": 15,
+    "modelRouting": {
+      "planning": "flagship-reasoning",
+      "implementation": "fast-balanced",
+      "review": "heterogeneous-flagship"
+    }
+  },
+  "audit": {
+    "logToolCalls": true,
+    "logDir": ".agentlock-harness/audit-logs"
+  }
+}

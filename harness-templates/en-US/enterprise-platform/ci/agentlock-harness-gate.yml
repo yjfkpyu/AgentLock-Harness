@@ -1,0 +1,32 @@
+name: AgentLock Harness Deterministic PR Gate
+
+on:
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate v1 Documentation Contracts
+        run: |
+          if [ -f "scripts/validate-docs.mjs" ]; then
+            node scripts/validate-docs.mjs . --mode project
+          fi
+
+      - name: Run v2.2 Harness Budget, Rules Drift & Stop Gate
+        run: |
+          node .agentlock-harness/hooks/post-edit-check.mjs
+          node .agentlock-harness/hooks/rules-drift-check.mjs
+          node .agentlock-harness/hooks/stop-gate.mjs

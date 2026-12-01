@@ -1,0 +1,19 @@
+# Keep launch collateral outside the open-source repository.
+/promotion/
+/assets/agentlock-social-card.svg
+
+# Local agent handoff and historical internal planning/review notes.
+/HANDOFF.md
+/docs/plans/
+/docs/agent-perspective-review.md
+/docs/lightweight-intake-acceptance.md
+/docs/related-projects-review.md
+/docs/v1-vs-v2-analysis.md
+
+# Local development, runtime artifacts, and OS metadata.
+node_modules/
+/tmp/
+.env
+.env.*
+*.log
+.DS_Store
