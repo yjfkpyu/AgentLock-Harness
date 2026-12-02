@@ -10,4 +10,4 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
 
 node "$RootDir\bin\agentlock-harness.mjs" doctor
 Write-Host ""
-Write-Host "提示：可在仓库根目录执行 pnpm link --global，随后在任意项目运行 alh init" -ForegroundColor Green
+Write-Host "提示：可在仓库根目录执行 npm link，随后在任意项目运行 alh ui 或 alh adopt" -ForegroundColor Green

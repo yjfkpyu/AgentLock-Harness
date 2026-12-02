@@ -18,5 +18,6 @@ fi
 node "${ROOT_DIR}/bin/agentlock-harness.mjs" doctor
 echo ""
 echo "提示：可将命令全局链接后在任意目录使用 (agentlock-harness 或简写 alh)："
-echo "  cd \"${ROOT_DIR}\" && pnpm link --global"
-echo "  alh init /path/to/your-project"
+echo "  cd \"${ROOT_DIR}\" && npm link"
+echo "  alh ui /path/to/your-project      # 10 秒只读预览本地 Web 控制台"
+echo "  alh adopt /path/to/your-project   # 存量项目无损接入"
