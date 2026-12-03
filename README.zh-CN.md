@@ -7,6 +7,7 @@
 [**English**](README.md) | **简体中文**
 
 [![CI](https://github.com/yjfkpyu/AgentLock-Harness/actions/workflows/docs.yml/badge.svg)](https://github.com/yjfkpyu/AgentLock-Harness/actions/workflows/docs.yml)
+[![npm version](https://img.shields.io/npm/v/agentlock-harness?color=cb3837&logo=npm)](https://www.npmjs.com/package/agentlock-harness)
 [![Node >= 18](https://img.shields.io/badge/node-%3E%3D18.0.0-339933?logo=node.js&logoColor=white)](package.json)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-6366f1)](package.json)
 [![Tests](https://img.shields.io/badge/tests-174%20passing-10b981)](tests/)
@@ -27,12 +28,11 @@
 唯一前提：**Node.js ≥ 18**，项目 `dependencies` 为空（**0 第三方 npm 依赖**，无需 `npm install`、Python 或数据库）：
 
 ```sh
-# 方式 1：免克隆一行直接预览
-npx github:yjfkpyu/AgentLock-Harness ui /path/to/your-project
+# 方式 1：免克隆通过 npm 一行直接预览
+npx agentlock-harness ui /path/to/your-project
 
-# 方式 2：克隆并注册全局短命令 `alh`
-git clone https://github.com/yjfkpyu/AgentLock-Harness.git && cd AgentLock-Harness
-npm link
+# 方式 2：全局安装，启用短命令 `alh`
+npm install -g agentlock-harness
 alh ui /path/to/your-project
 ```
 

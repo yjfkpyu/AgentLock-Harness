@@ -7,6 +7,7 @@
 **English** | [**简体中文**](README.zh-CN.md)
 
 [![CI](https://github.com/yjfkpyu/AgentLock-Harness/actions/workflows/docs.yml/badge.svg)](https://github.com/yjfkpyu/AgentLock-Harness/actions/workflows/docs.yml)
+[![npm version](https://img.shields.io/npm/v/agentlock-harness?color=cb3837&logo=npm)](https://www.npmjs.com/package/agentlock-harness)
 [![Node >= 18](https://img.shields.io/badge/node-%3E%3D18.0.0-339933?logo=node.js&logoColor=white)](package.json)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-6366f1)](package.json)
 [![Tests](https://img.shields.io/badge/tests-174%20passing-10b981)](tests/)
@@ -27,12 +28,11 @@
 Requires **Node.js ≥ 18** only (`package.json` has **0 third-party dependencies** — no `npm install`, no Python, no database):
 
 ```sh
-# Option 1: One-line preview (no clone required)
-npx github:yjfkpyu/AgentLock-Harness ui /path/to/your-project
+# Option 1: One-line preview via npm (no clone required)
+npx agentlock-harness ui /path/to/your-project
 
-# Option 2: Clone & link the short `alh` command globally
-git clone https://github.com/yjfkpyu/AgentLock-Harness.git && cd AgentLock-Harness
-npm link
+# Option 2: Install globally for the short `alh` command
+npm install -g agentlock-harness
 alh ui /path/to/your-project
 ```
 
