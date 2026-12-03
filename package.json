@@ -13,8 +13,8 @@
   },
   "type": "module",
   "bin": {
-    "agentlock-harness": "./bin/agentlock-harness.mjs",
-    "alh": "./bin/agentlock-harness.mjs"
+    "agentlock-harness": "bin/agentlock-harness.mjs",
+    "alh": "bin/agentlock-harness.mjs"
   },
   "files": [
     "bin/",
